@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>星陨纪行 v2.0 — 高度图实时昼夜光影 Demo (v3.1)</title>
+<title>星陨纪行 v2.0 — 高度图实时昼夜光影 Demo (v3.2)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -112,7 +112,7 @@
     <div class="panel">
       <div class="hdr">
         <span class="title">星陨纪行 · 实时昼夜光影 Demo</span>
-        <span class="badge">v3.1 · 规范GLSL + 斑驳树影</span>
+        <span class="badge">v3.2 · 44步抖动阴影 + 对称晨昏</span>
       </div>
 
       <div class="clock-row">
@@ -120,7 +120,7 @@
           <span id="clockText">21:30</span>
           <span id="phaseTag">萤火月夜</span>
         </div>
-        <span id="sunInfo">月亮仰角 32°</span>
+        <span id="sunInfo">月亮仰角 31°</span>
       </div>
 
       <div class="sky-box">
@@ -151,7 +151,7 @@
             <circle cx="264" cy="42" r="0.9" fill="#fff8dc" /><circle cx="135" cy="36" r="0.8" fill="#e6f0ff" />
           </g>
           <path d="M 34 84 A 126 68 0 0 1 286 84" fill="none" stroke="rgba(255,220,130,0.34)" stroke-width="1.2" stroke-dasharray="3 3" />
-          <path d="M 48 84 A 112 52 0 0 1 272 84" fill="none" stroke="rgba(165,205,255,0.34)" stroke-width="1.2" stroke-dasharray="2 3" />
+          <path d="M 48 84 A 112 50 0 0 1 272 84" fill="none" stroke="rgba(165,205,255,0.34)" stroke-width="1.2" stroke-dasharray="2 3" />
           <line id="lightRay" x1="160" y1="20" x2="160" y2="82" stroke="#ffe599" stroke-width="1.4" stroke-dasharray="4 3" opacity="0.7" />
           <g id="moonNode">
             <circle cx="0" cy="0" r="14" fill="url(#moonGlow)" />
@@ -177,7 +177,7 @@
 
       <div class="ctrl">
         <div class="ctrl-head">
-          <span>24h 太阳 / 月亮轨迹</span>
+          <span>24h 太阳 / 月亮轨迹（南向前景投影约定）</span>
           <span>00:00–23:55</span>
         </div>
         <input id="timeSlider" type="range" min="0.0" max="23.95" step="0.05" value="21.5" />
@@ -199,7 +199,7 @@
         <button onclick="setHour(5.75)">破晓 05:45</button>
         <button onclick="setHour(7.5)">清晨 07:30</button>
         <button onclick="setHour(12.5)">正午 12:30</button>
-        <button onclick="setHour(17.75)">黄昏 17:45</button>
+        <button onclick="setHour(18.15)">黄昏 18:09</button>
         <button onclick="setHour(19.25)">蓝调 19:15</button>
         <button onclick="setHour(21.5)">月夜 21:30</button>
       </div>
@@ -220,12 +220,11 @@
       </div>
 
       <div class="note">
-        <b>v3 修订要点</b>：
-        ① 底图经法线内禀去方向光，磨坊东西墙基准亮度比由 <b>1.21× → 1.06×</b>；
-        ② 单张 RGB 控制图打包 <b>R=高度 / G=树冠透光 / B=精确窗罩</b>，乔木树影带微风斑驳漏光，石砌建筑保持锐利实影；
-        ③ 月夜压暗至正午约 <b>30% 感知亮度</b>并柔化月影，突出营火径向遮挡暖光；
-        ④ 磨坊双窗采用像素级窗框遮罩 + 定向出光扇区 + 14 步高度遮挡，杜绝屋顶与穿墙漏光；
-        ⑤ 默认审片倍速 <b>0.12×</b>（约 3 分 20 秒一轮），支持三挡随时切换。
+        <b>v3.2 修订要点</b>：
+        ① <b>营火光池</b>抬高火焰至 <code>0.19</code> 并剔除椭圆火坑近圈碎石自遮挡，消除“蝴蝶结”暗区，保留外围巨石/崖壁径向阴影；
+        ② <b>44 步近密远疏 + 交错梯度抖动</b>消除长影梳齿条纹，末端 330px 平滑淡出；
+        ③ <b>树冠底部架空</b>允许低角度阳光从树冠下缘穿过，叠加高对比斑驳漏光；
+        ④ <b>以正午 12:30 为轴对称排布晨昏曲线</b>（解决傍晚提前熄灭与日出爬坡过急），月亮从地平线起升（峰值约 46°），月光轮廓光、屋顶防压暗与萤火虫高度均已按通道隔离。
       </div>
     </div>
   </div>
@@ -274,35 +273,38 @@ float sampleH(vec2 uv) {
   return texture2D(uCtrl, uv).r;
 }
 
+// Interleaved Gradient Noise (per-pixel jitter eliminates raymarching comb-teeth banding!)
+float ignNoise(vec2 xy) {
+  return fract(52.9829189 * fract(dot(xy, vec2(0.06711056, 0.00583715))));
+}
+
 float radialGlow(vec2 uv, vec2 c, float radPx, float pwr) {
   vec2 d = (uv - c) * uTexSize;
   float dist = length(d);
   return pow(clamp(1.0 - dist / radPx, 0.0, 1.0), pwr);
 }
 
-// Smooth 2-octave organic leaf-gap dapple noise (zero pixel grit)
+// Smooth 2-octave organic leaf-gap dapple noise
 float leafDapple(vec2 p) {
   float a = sin(p.x + sin(p.y * 0.85)) * cos(p.y * 1.05 - cos(p.x * 0.78));
   float b = sin(p.x * 2.05 - p.y * 1.55 + 1.3) * cos(p.x * 1.45 + p.y * 2.25);
   return clamp(0.5 + 0.32 * a + 0.18 * b, 0.0, 1.0);
 }
 
-// Directional + height-map occluded window spill light (prevents wall/roof bleeding)
+// Spec-safe directional + height-map occluded window spill light
 float windowSpill(vec2 uv, float h0, vec2 winPos, float winZ, vec2 outDir, float radPx, float zCeil) {
   vec2 dPx = (uv - winPos) * uTexSize;
   float distPx = length(dPx);
   if (distPx >= radPx || distPx < 2.0) return 0.0;
   vec2 dirFromWin = dPx / distPx;
 
-  // Strict outward hemisphere cone: zero upward bleed onto roof, zero backward bleed through wall!
   float cone = smoothstep(0.06, 0.56, dot(dirFromWin, outDir));
   if (cone <= 0.001) return 0.0;
 
-  // Height ceiling guard: window light cannot illuminate high roof tiles above the eaves
+  // Strictly edge0 < edge1 per GLSL ES 1.00 spec
   float zGuard = 1.0 - smoothstep(zCeil - 0.03, zCeil + 0.06, h0);
   if (zGuard <= 0.001) return 0.0;
 
-  // 14-step height-map raymarch from pixel back toward window aperture
   vec2 dirToWin = -dirFromWin;
   float marchLen = max(0.0, distPx - 6.0);
   float occ = 0.0;
@@ -321,36 +323,44 @@ void main() {
   vec3 alb   = texture2D(uAlbedo, vUv).rgb;
   vec3 ctrl0 = sampleCtrl(vUv);
   float h0   = ctrl0.r;
+  float fol0 = ctrl0.g;
   float winM = ctrl0.b;
 
   if (uMode == 1) { gl_FragColor = vec4(alb, 1.0); return; }
   if (uMode == 2) { gl_FragColor = vec4(ctrl0, 1.0); return; }
 
-  vec2 px = 2.0 / uTexSize;
-  float hx = (sampleH(vUv + vec2(px.x, 0.0)) - sampleH(vUv - vec2(px.x, 0.0))) * 16.0;
-  float hy = (sampleH(vUv + vec2(0.0, px.y)) - sampleH(vUv - vec2(0.0, px.y))) * 16.0;
-  vec3 N = normalize(vec3(-hx, -hy, 1.0));
+  // Multi-scale surface normal (blends fine 2px + macro 6px slopes for cleaner roof/wall/boulder N·L)
+  vec2 px1 = 2.0 / uTexSize;
+  vec2 px2 = 6.0 / uTexSize;
+  float hx1 = (sampleH(vUv + vec2(px1.x, 0.0)) - sampleH(vUv - vec2(px1.x, 0.0))) * 14.0;
+  float hy1 = (sampleH(vUv + vec2(0.0, px1.y)) - sampleH(vUv - vec2(0.0, px1.y))) * 14.0;
+  float hx2 = (sampleH(vUv + vec2(px2.x, 0.0)) - sampleH(vUv - vec2(px2.x, 0.0))) * 10.0;
+  float hy2 = (sampleH(vUv + vec2(0.0, px2.y)) - sampleH(vUv - vec2(0.0, px2.y))) * 10.0;
+  vec3 N = normalize(vec3(-(hx1 * 0.55 + hx2 * 0.45), -(hy1 * 0.55 + hy2 * 0.45), 1.0));
 
+  float ign      = ignNoise(gl_FragCoord.xy);
   float hWorldPx = 180.0;
-  float elNorm   = clamp((uLightDir.z - 0.15) / 0.78, 0.0, 1.0);
+  float elNorm   = clamp((uLightDir.z - 0.10) / 0.80, 0.0, 1.0);
   float horiz    = max(0.14, length(uLightDir.xy));
-  float tanEl    = max(0.26, uLightDir.z / horiz);
-  float maxReach = clamp(hWorldPx / tanEl, 38.0, 240.0);
+  float tanEl    = max(0.20, uLightDir.z / horiz);
+  float maxReach = clamp(hWorldPx / tanEl, 42.0, 330.0);
   vec2  mDir     = normalize(vec2(uLightDir.x, uLightDir.y - 0.286 * uLightDir.z));
 
-  // Penumbra scales with pixel distance + elevation + moonlight softness (crispest at noon, softer at night)
+  // Penumbra scales with distance + elevation + moonlight softness
   float nightSoft = mix(1.0, 1.38, uNightAmt);
-  float softBase  = mix(0.024, 0.010, elNorm) * nightSoft;
-  float softSlope = mix(0.00042, 0.00016, elNorm) * nightSoft;
-  float rayBias   = mix(0.028, 0.016, elNorm);
+  float softBase  = mix(0.026, 0.011, elNorm) * nightSoft;
+  float softSlope = mix(0.00044, 0.00016, elNorm) * nightSoft;
+  float rayBias   = mix(0.026, 0.016, elNorm);
 
   float shadow = 0.0;
   if (uShStr > 0.001) {
     float solidSh = 0.0;
     float folSh   = 0.0;
     vec2  folUv   = vUv;
-    for (int i = 1; i <= 28; i++) {
-      float frac   = float(i) / 28.0;
+    // 44 near-dense / far-sparse jittered steps eliminate comb-teeth banding & hard cutoff
+    for (int i = 1; i <= 44; i++) {
+      float u      = clamp((float(i) - 0.5 + (ign - 0.5) * 0.85) / 44.0, 0.002, 1.0);
+      float frac   = pow(u, 1.24);
       float distPx = frac * maxReach;
       vec2  suv    = vUv + (mDir * distPx) / uTexSize;
       float rayZ   = h0 + (distPx * tanEl) / hWorldPx + rayBias;
@@ -358,12 +368,17 @@ void main() {
       float hs     = cs.r;
       float fol    = cs.g;
 
-      float soft = (softBase + softSlope * distPx) * mix(1.0, 1.50, fol);
-      float hit  = clamp((hs - rayZ) / soft, 0.0, 1.0) * (1.0 - 0.10 * frac);
+      float tailFade = 1.0 - smoothstep(0.76, 1.0, frac);
+      float soft     = (softBase + softSlope * distPx) * mix(1.0, 1.48, fol);
+      float hit      = clamp((hs - rayZ) / soft, 0.0, 1.0) * tailFade;
 
-      // Separate solid architectural/rock shadow from leafy canopy shadow so leaf gaps are preserved!
-      float sHit = hit * (1.0 - fol);
-      float fHit = hit * fol;
+      // Tree canopy bottom overhang clearance: low-angle rays pass underneath elevated crowns (rayZ < 0.22)
+      // past the trunk, breaking the "solid extruded pillar wall" illusion!
+      float crownMask = fol * smoothstep(0.36, 0.56, hs);
+      float underPass = smoothstep(0.13, 0.27, rayZ);
+      float fHit      = hit * fol * mix(1.0, underPass, crownMask);
+      float sHit      = hit * (1.0 - fol);
+
       solidSh = max(solidSh, sHit);
       if (fHit > folSh) {
         folSh = fHit;
@@ -376,79 +391,81 @@ void main() {
       float d1 = leafDapple(folUv * vec2(40.0, 54.0) + sway);
       float d2 = leafDapple(folUv * vec2(78.0, 104.0) - sway * 1.3);
       float gap = smoothstep(0.45, 0.85, d1 * 0.64 + d2 * 0.36);
-      // Crisp dappled sunlight piercing leafy crowns (dense core 0.92 -> sunlit leaf gaps 0.28)
       folSh *= mix(0.92, 0.28, gap);
     }
     shadow = max(solidSh, folSh);
-    // Protect high treetop domes while keeping mill-onto-waterwheel nested shadow intact
-    shadow *= clamp(1.0 - max(0.0, h0 - 0.48) * 1.10, 0.30, 1.0);
+    // Restrict treetop-dome anti-self-shadow protection STRICTLY to foliage (fol0), never mill roofs/cliffs!
+    float domeProtect = clamp(1.0 - max(0.0, h0 - 0.48) * 1.10, 0.30, 1.0);
+    shadow *= mix(1.0, domeProtect, fol0);
   }
 
   if (uMode == 3) { gl_FragColor = vec4(vec3(1.0 - shadow * clamp(uShStr, 0.0, 1.0)), 1.0); return; }
 
-  // Ground Contact AO (1-3px base crease active at all hours including Blue Hour)
-  float hNeigh = 0.25 * (sampleH(vUv + vec2(px.x, 0.0)) + sampleH(vUv - vec2(px.x, 0.0))
-                       + sampleH(vUv + vec2(0.0, px.y)) + sampleH(vUv - vec2(0.0, px.y)));
+  // Ground Contact AO (1-3px base crease active at all hours)
+  float hNeigh = 0.25 * (sampleH(vUv + vec2(px1.x, 0.0)) + sampleH(vUv - vec2(px1.x, 0.0))
+                       + sampleH(vUv + vec2(0.0, px1.y)) + sampleH(vUv - vec2(0.0, px1.y)));
   float contactAO = 1.0 - clamp((hNeigh - h0) * 2.8, 0.0, 0.22);
 
   float ndotl     = clamp(dot(N, uLightDir), 0.0, 1.0);
   float elevMask  = clamp(h0 / 0.12, 0.0, 1.0);
-  float surfShade = 1.0 + elevMask * uDirWeight * ((ndotl - 0.50) * 0.56);
+  float surfShade = clamp(1.0 + elevMask * uDirWeight * ((ndotl - 0.50) * 0.72), 0.55, 1.32);
 
-  // Physically conserved Direct + SkyAmbient (zero brightness inversion, zero blue-hour snap)
-  vec3 directTerm = uSunDirect * surfShade * (1.0 - clamp(shadow * uShStr, 0.0, 1.0));
+  float shadowVis = 1.0 - clamp(shadow * uShStr, 0.0, 1.0);
+  vec3 directTerm = uSunDirect * surfShade * shadowVis;
   vec3 col = alb * (uSkyAmb + directTerm) * contactAO;
 
+  // Moonlight rim light strictly occluded by shadowVis so shadowed backs stay dark
   if (uNightAmt > 0.01) {
-    float rim = elevMask * uDirWeight * ndotl * 0.10 * uNightAmt;
+    float rim = elevMask * uDirWeight * ndotl * shadowVis * 0.11 * uNightAmt;
     col += rim * vec3(0.42, 0.58, 0.90);
   }
 
-  // True 3D radial height-map occluded campfire point light (stones, boulders, trunks & cliffs cast radial shadows)
+  // True 3D radial height-map occluded campfire point light:
+  // fireZ = 0.19 rises clearly above low stone fire-ring while external boulders/cliffs/trunks cast clean radial shadows!
   if (uFireStr > 0.01) {
     vec2 campPos = vec2(0.358, 0.583);
     vec2 dPx = (campPos - vUv) * uTexSize;
     float distPx = length(dPx);
-    float fireRadPx = 248.0;
+    float fireRadPx = 250.0;
     if (distPx < fireRadPx) {
-      float fireZ = 0.096;
+      float fireZ = 0.19;
       float occ = 0.0;
-      if (distPx > 28.0) {
+      // Elliptical fire-pit exclusion zone (44px horizontal x 32px vertical) prevents ring pebbles from creating bow-tie beams
+      vec2 pitNorm = dPx / vec2(44.0, 32.0);
+      if (length(pitNorm) > 1.0) {
         vec2 dirToFire = dPx / distPx;
-        // Stop raymarch 26px before flame center so low ring pebbles do not pinch the clearing light into beams,
-        // while all surrounding boulders, cliffs & tree trunks cast crisp radial shadows!
-        float marchLen = distPx - 26.0;
-        for (int k = 1; k <= 28; k++) {
-          float frac = float(k) / 29.0;
-          vec2 suv = vUv + (dirToFire * (frac * marchLen)) / uTexSize;
+        for (int k = 1; k <= 36; k++) {
+          float frac = clamp((float(k) - 0.5 + (ign - 0.5) * 0.85) / 36.0, 0.01, 0.99);
+          vec2 suv = vUv + (dirToFire * (frac * distPx)) / uTexSize;
+          // Ignore low stones inside the elliptical fire ring itself
+          vec2 sPit = ((suv - campPos) * uTexSize) / vec2(44.0, 32.0);
+          if (length(sPit) < 1.0) continue;
           float rayZ = mix(h0, fireZ, frac) + 0.014;
           float hs = sampleH(suv);
-          float soft = 0.012 + 0.036 * frac;
+          float soft = 0.014 + 0.036 * frac;
           occ = max(occ, clamp((hs - rayZ) / soft, 0.0, 1.0));
         }
       }
       float flick = 0.94 + 0.05 * sin(uTime * 6.5) + 0.03 * cos(uTime * 11.3);
-      float campVis = 1.0 - occ * 0.94;
+      float campVis = 1.0 - occ * 0.92;
 
-      vec3 pL = normalize(vec3(dPx.x, dPx.y, max(24.0, (fireZ - h0) * 180.0 + 36.0)));
+      vec3 pL = normalize(vec3(dPx.x, dPx.y, max(28.0, (fireZ - h0) * 180.0 + 36.0)));
       float pNdotL = clamp(dot(N, pL), 0.0, 1.0);
-      float faceBoost = mix(1.0, 0.35 + 1.05 * pNdotL, elevMask);
+      float faceBoost = mix(1.0, 0.38 + 0.98 * pNdotL, elevMask);
 
-      float atten = pow(clamp(1.0 - distPx / fireRadPx, 0.0, 1.0), 1.90);
-      float gCore = pow(clamp(1.0 - distPx / 26.0, 0.0, 1.0), 1.8);
-      col += alb * (atten * campVis * faceBoost) * vec3(1.0, 0.54, 0.16) * (1.42 * uFireStr * flick);
-      col += gCore * vec3(1.0, 0.86, 0.45) * (0.78 * uFireStr * flick);
+      float atten = pow(clamp(1.0 - distPx / fireRadPx, 0.0, 1.0), 1.95);
+      float gCore = pow(clamp(1.0 - distPx / 28.0, 0.0, 1.0), 1.8);
+      col += alb * (atten * campVis * faceBoost) * vec3(1.0, 0.54, 0.16) * (1.38 * uFireStr * flick);
+      col += gCore * vec3(1.0, 0.86, 0.45) * (0.76 * uFireStr * flick);
     }
   }
 
-  // Pixel-exact Mill Windows (B-channel mask + directional outward spill cones + 14-step height occlusion)
+  // Pixel-exact Mill Windows (B-channel mask + spec-safe directional spill + 14-step height occlusion)
   if (uWinStr > 0.01) {
     float wFlick = 0.96 + 0.04 * sin(uTime * 3.8 + 0.7);
-    // Exact interior glass glow (strictly confined inside the two stone window frames)
     if (winM > 0.01) {
       col = mix(col, vec3(1.0, 0.87, 0.50) * (1.05 * wFlick), clamp(winM * uWinStr, 0.0, 0.96));
     }
-    // Directional occluded warm spill onto outside wall/ground/steps ONLY (zero roof bleed, zero wall punch-through)
     float sp1 = windowSpill(vUv, h0, vec2(0.651, 0.340), 0.324, normalize(vec2(-0.74, 0.67)), 74.0, 0.38);
     float sp2 = windowSpill(vUv, h0, vec2(0.743, 0.288), 0.462, normalize(vec2( 0.70, 0.71)), 66.0, 0.46);
     float spTot = (sp1 + sp2) * 0.68;
@@ -457,16 +474,19 @@ void main() {
     }
   }
 
-  // Fireflies at night
+  // Fireflies over low meadow/banks only (avoid high roofs & cliffs)
   if (uNightAmt > 0.35) {
-    float ffStr = clamp((uNightAmt - 0.35) / 0.65, 0.0, 1.0);
-    for (int i = 0; i < 12; i++) {
-      float fi = float(i);
-      vec2 baseP = vec2(fract(sin(fi * 12.9898 + 1.3) * 43758.5453) * 0.76 + 0.12,
-                        fract(sin(fi * 78.233 + 2.7) * 23421.631) * 0.76 + 0.12);
-      vec2 p = baseP + vec2(sin(uTime * 0.7 + fi * 1.9) * 0.016, cos(uTime * 0.6 + fi * 2.3) * 0.012);
-      float tw = 0.3 + 0.7 * (0.5 + 0.5 * sin(uTime * 2.4 + fi * 2.1));
-      col += radialGlow(vUv, p, 9.0, 2.2) * ffStr * tw * vec3(1.0, 0.90, 0.45) * 0.95;
+    float lowArea = 1.0 - smoothstep(0.05, 0.18, h0);
+    if (lowArea > 0.01) {
+      float ffStr = clamp((uNightAmt - 0.35) / 0.65, 0.0, 1.0) * lowArea;
+      for (int i = 0; i < 12; i++) {
+        float fi = float(i);
+        vec2 baseP = vec2(fract(sin(fi * 12.9898 + 1.3) * 43758.5453) * 0.76 + 0.12,
+                          fract(sin(fi * 78.233 + 2.7) * 23421.631) * 0.76 + 0.12);
+        vec2 p = baseP + vec2(sin(uTime * 0.7 + fi * 1.9) * 0.016, cos(uTime * 0.6 + fi * 2.3) * 0.012);
+        float tw = 0.3 + 0.7 * (0.5 + 0.5 * sin(uTime * 2.4 + fi * 2.1));
+        col += radialGlow(vUv, p, 9.0, 2.2) * ffStr * tw * vec3(1.0, 0.90, 0.45) * 0.95;
+      }
     }
   }
 
@@ -513,23 +533,24 @@ function loadTex(unit, src, cb) {
 let loaded = 0;
 let hour = 21.5, playing = false, fireOn = true, viewMode = 0, shMult = 1.0, playSpeed = 0.12;
 
-// Strictly monotonic 24h lighting curve (v3: deeper readable moonlit night Y~0.30, softer moon shadows, vivid campfire contrast)
+// Strictly symmetric morning/evening curve around Solar Noon 12:30 (Option B: Southern-Hemisphere / foreground-shadow convention)
 // [hour, uSkyAmb(RGB), uSunDirect(RGB), uDirWeight, uShStr, fireStr, winStr, nightAmt]
 const keys = [
-  [0.00, [0.11,0.16,0.28], [0.11,0.145,0.22], 0.44, 0.50, 1.32, 1.00, 1.00],
-  [2.50, [0.11,0.16,0.28], [0.11,0.145,0.22], 0.44, 0.50, 1.32, 1.00, 1.00],
-  [4.75, [0.22,0.29,0.46], [0.05,0.065,0.10], 0.16, 0.22, 0.90, 0.78, 0.78],
-  [5.75, [0.42,0.47,0.66], [0.00,0.00,0.00],  0.00, 0.00, 0.40, 0.35, 0.32],
-  [6.40, [0.54,0.55,0.72], [0.46,0.30,0.14],  0.65, 0.78, 0.10, 0.05, 0.04],
-  [7.50, [0.52,0.58,0.72], [0.54,0.40,0.16],  0.90, 0.88, 0.00, 0.00, 0.00],
-  [12.50,[0.44,0.54,0.68], [0.62,0.52,0.34],  1.00, 0.96, 0.00, 0.00, 0.00],
-  [16.00,[0.50,0.56,0.70], [0.54,0.42,0.20],  0.92, 0.88, 0.00, 0.00, 0.00],
-  [17.75,[0.52,0.42,0.62], [0.56,0.30,0.05],  0.80, 0.78, 0.32, 0.15, 0.06],
-  [18.75,[0.42,0.44,0.64], [0.14,0.07,0.02],  0.18, 0.22, 0.74, 0.62, 0.35],
-  [19.25,[0.34,0.42,0.62], [0.00,0.00,0.00],  0.00, 0.00, 0.98, 0.85, 0.58],
-  [20.00,[0.18,0.25,0.41], [0.08,0.105,0.16], 0.30, 0.38, 1.18, 0.95, 0.82],
-  [22.00,[0.11,0.16,0.28], [0.11,0.145,0.22], 0.44, 0.50, 1.32, 1.00, 1.00],
-  [24.00,[0.11,0.16,0.28], [0.11,0.145,0.22], 0.44, 0.50, 1.32, 1.00, 1.00],
+  [0.00,  [0.11,0.16,0.28], [0.11,0.145,0.22], 0.44, 0.50, 1.32, 1.00, 1.00],
+  [2.50,  [0.11,0.16,0.28], [0.11,0.145,0.22], 0.44, 0.50, 1.32, 1.00, 1.00],
+  [4.75,  [0.21,0.28,0.45], [0.05,0.065,0.10], 0.16, 0.22, 0.90, 0.78, 0.78],
+  [5.75,  [0.36,0.42,0.62], [0.00,0.00,0.00],  0.00, 0.00, 0.42, 0.35, 0.35],
+  [6.25,  [0.44,0.46,0.65], [0.24,0.14,0.06],  0.36, 0.42, 0.18, 0.14, 0.12],
+  [6.85,  [0.50,0.52,0.68], [0.46,0.32,0.14],  0.72, 0.74, 0.00, 0.00, 0.00],
+  [7.70,  [0.50,0.56,0.70], [0.54,0.44,0.22],  0.90, 0.88, 0.00, 0.00, 0.00],
+  [12.50, [0.44,0.54,0.68], [0.62,0.52,0.34],  1.00, 0.96, 0.00, 0.00, 0.00],
+  [17.30, [0.50,0.54,0.68], [0.54,0.40,0.18],  0.90, 0.88, 0.00, 0.00, 0.00],
+  [18.15, [0.50,0.44,0.64], [0.50,0.28,0.08],  0.72, 0.74, 0.14, 0.10, 0.06],
+  [18.75, [0.42,0.42,0.62], [0.26,0.13,0.04],  0.36, 0.42, 0.62, 0.52, 0.30],
+  [19.25, [0.34,0.42,0.62], [0.00,0.00,0.00],  0.00, 0.00, 0.98, 0.85, 0.58],
+  [20.00, [0.18,0.25,0.41], [0.08,0.105,0.16], 0.30, 0.38, 1.18, 0.95, 0.82],
+  [22.00, [0.11,0.16,0.28], [0.11,0.145,0.22], 0.44, 0.50, 1.32, 1.00, 1.00],
+  [24.00, [0.11,0.16,0.28], [0.11,0.145,0.22], 0.44, 0.50, 1.32, 1.00, 1.00],
 ];
 
 function lerp(a, b, t) { return a + (b - a) * t; }
@@ -542,15 +563,16 @@ function getParams(hRaw) {
     const u = Math.max(0, Math.min(1, (h - 5.75) / 13.50));
     const sx = 0.92 * Math.cos(u * Math.PI);
     const sy = -0.36 - 0.14 * Math.sin(u * Math.PI);
-    const sz = 0.06 + 0.88 * Math.pow(Math.sin(u * Math.PI), 0.82);
+    const sz = 0.05 + 0.89 * Math.pow(Math.sin(u * Math.PI), 0.82);
     const len = Math.hypot(sx, sy, sz);
     L = [sx/len, sy/len, sz/len];
   } else {
+    // Moon rises cleanly from horizon (~2.5°) and peaks at ~46° (lower than summer sun 62°), matching sky diagram
     const hn = h >= 19.25 ? (h - 19.25) : (h + 24.0 - 19.25);
     const um = Math.max(0, Math.min(1, hn / 10.50));
-    const mx = 0.78 * Math.cos(um * Math.PI);
+    const mx = 0.84 * Math.cos(um * Math.PI);
     const my = -0.36 - 0.14 * Math.sin(um * Math.PI);
-    const mz = 0.28 + 0.44 * Math.sin(um * Math.PI);
+    const mz = 0.04 + 0.48 * Math.pow(Math.sin(um * Math.PI), 0.86);
     const len = Math.hypot(mx, my, mz);
     L = [mx/len, my/len, mz/len];
   }
@@ -582,8 +604,8 @@ function updateSkyDiagram(h, p) {
     [6.50, [68,108,162], [235,176,120]],
     [8.00, [48,112,188], [156,204,238]],
     [12.50,[34,104,196], [138,200,242]],
-    [16.00,[52,110,180], [186,204,226]],
-    [17.75,[74,64,116],  [235,134,82]],
+    [17.00,[52,110,180], [186,204,226]],
+    [18.15,[74,64,116],  [235,134,82]],
     [19.25,[22,36,78],   [58,76,122]],
     [21.00,[10,18,40],   [22,36,68]],
     [24.00,[8,14,32],    [18,30,58]],
@@ -624,7 +646,7 @@ function updateSkyDiagram(h, p) {
     const hn = h >= 19.25 ? (h - 19.25) : (h + 24.0 - 19.25);
     const um = hn / 10.50;
     moonX = 160 + 112 * Math.cos(um * Math.PI);
-    moonY = 84 - 52 * Math.sin(um * Math.PI);
+    moonY = 84 - 50 * Math.sin(um * Math.PI);
     moonOp = Math.min(1, Math.sin(um * Math.PI) * 3.5 + 0.25);
   } else {
     const u = (h - 5.75) / 13.50;
@@ -666,11 +688,11 @@ function updateSkyDiagram(h, p) {
 }
 
 function phaseName(h) {
-  if (h >= 5.5 && h < 6.1) return "破晓曙光";
-  if (h >= 6.1 && h < 9.5) return "清晨金影";
+  if (h >= 5.5 && h < 6.0) return "破晓曙光";
+  if (h >= 6.0 && h < 9.5) return "清晨金影";
   if (h >= 9.5 && h < 15.5) return "正午锐影";
-  if (h >= 15.5 && h < 18.8) return "金红黄昏";
-  if (h >= 18.8 && h < 19.5) return "蓝调暮光";
+  if (h >= 15.5 && h < 19.0) return "金红黄昏";
+  if (h >= 19.0 && h < 19.5) return "蓝调暮光";
   return "萤火月夜";
 }
 
@@ -705,7 +727,6 @@ function setMode(m) {
   });
 }
 
-// URL query helper (?h=12.5&mode=0) for deterministic review screenshots
 const qs = new URLSearchParams(location.search);
 if (qs.has("h")) { hour = parseFloat(qs.get("h")); slider.value = hour; }
 if (qs.has("mode")) { setMode(parseInt(qs.get("mode"))); }
