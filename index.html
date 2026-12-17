@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>星陨纪行 v2.0 — 高度图实时昼夜光影 Demo (v3)</title>
+<title>星陨纪行 v2.0 — 高度图实时昼夜光影 Demo (v3.1)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -112,7 +112,7 @@
     <div class="panel">
       <div class="hdr">
         <span class="title">星陨纪行 · 实时昼夜光影 Demo</span>
-        <span class="badge">v3 · RGB控制图 + 斑驳树影</span>
+        <span class="badge">v3.1 · 规范GLSL + 斑驳树影</span>
       </div>
 
       <div class="clock-row">
@@ -299,7 +299,7 @@ float windowSpill(vec2 uv, float h0, vec2 winPos, float winZ, vec2 outDir, float
   if (cone <= 0.001) return 0.0;
 
   // Height ceiling guard: window light cannot illuminate high roof tiles above the eaves
-  float zGuard = smoothstep(zCeil + 0.06, zCeil - 0.03, h0);
+  float zGuard = 1.0 - smoothstep(zCeil - 0.03, zCeil + 0.06, h0);
   if (zGuard <= 0.001) return 0.0;
 
   // 14-step height-map raymarch from pixel back toward window aperture
@@ -373,11 +373,11 @@ void main() {
     if (folSh > 0.01) {
       vec2 sway = vec2(sin(uTime * 0.75 + folUv.y * 16.0) * 0.36,
                        cos(uTime * 0.60 + folUv.x * 12.0) * 0.24);
-      float d1 = leafDapple(folUv * vec2(44.0, 58.0) + sway);
-      float d2 = leafDapple(folUv * vec2(84.0, 112.0) - sway * 1.3);
-      float gap = smoothstep(0.46, 0.86, d1 * 0.64 + d2 * 0.36);
-      // Organic dappled sunlight piercing leafy crowns + subtle subsurface bounce
-      folSh *= (1.0 - (0.06 + 0.44 * gap));
+      float d1 = leafDapple(folUv * vec2(40.0, 54.0) + sway);
+      float d2 = leafDapple(folUv * vec2(78.0, 104.0) - sway * 1.3);
+      float gap = smoothstep(0.45, 0.85, d1 * 0.64 + d2 * 0.36);
+      // Crisp dappled sunlight piercing leafy crowns (dense core 0.92 -> sunlit leaf gaps 0.28)
+      folSh *= mix(0.92, 0.28, gap);
     }
     shadow = max(solidSh, folSh);
     // Protect high treetop domes while keeping mill-onto-waterwheel nested shadow intact
