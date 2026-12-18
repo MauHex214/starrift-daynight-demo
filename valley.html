@@ -269,7 +269,7 @@
       </div>
 
       <div class="note">
-        <b>EM-V2-01 翡翠溪谷 · 四区零果冻活生态 + 正规拆件刚体水车实机（v4.5）</b>：底图地皮 <code>0 px</code> 零果冻；草地为手绘水彩独立草簇/野花层（根部钉死、仅草尖随风弯曲）；瀑布为单向下流亮纹+水雾；<b>NW 水车采用正规三层拆件（磨坊石墙底板 + 12 帧 3/4 透视刚体水彩木轮 + 像素级前置石墩遮挡）</b>，实时同步 24h 昼夜光照。
+        <b>EM-V2-01 翡翠溪谷 · 四区零果冻活生态实机（v4.6）</b>：底图地皮 <code>0 px</code> 零果冻；草地采用“根部钉死、仅草尖随风弯曲”的手绘水彩独立草簇/野花层（同步 24h 光照）；瀑布与溪流为单向下流亮纹+水雾；<b>NW 磨坊木水车已重绘为生苔破损的停转旧水车</b>（自然融入场景故事感，全图统一纯手绘水彩质感）。
       </div>
     </div>
   </div>
@@ -1195,72 +1195,6 @@ function drawLitMob(sp, x, y, sz, facing, rgb, hitFlash) {
 }
 
 
-// === True 3-Layer 24h-Lit Rigid Waterwheel Rig for NW (Backplate Mill Wall -> 12-Frame 3D Watercolor Wheel -> Exact Foreground Stone Pier!) ===
-const wheelAtlasImg = new Image();
-wheelAtlasImg.src = "./nw_waterwheel_12f.png";
-const pierFgImg = new Image();
-pierFgImg.src = "./nw_pier_fg.png";
-const wheelLitBuf = document.createElement("canvas");
-wheelLitBuf.width = 256; wheelLitBuf.height = 256;
-const wheelLitCtx = wheelLitBuf.getContext("2d");
-const pierLitBuf = document.createElement("canvas");
-pierLitBuf.width = 256; pierLitBuf.height = 256;
-const pierLitCtx = pierLitBuf.getContext("2d");
-let lastPierLightKey = "";
-
-function drawLitCrop256(ctx, srcImg, sx, sy, sw, sh, r, g, b) {
-  ctx.globalCompositeOperation = "source-over";
-  ctx.clearRect(0, 0, 256, 256);
-  ctx.drawImage(srcImg, sx, sy, sw, sh, 0, 0, 256, 256);
-  ctx.globalCompositeOperation = "multiply";
-  ctx.fillStyle = `rgb(${Math.min(255, Math.round(r*255))},${Math.min(255, Math.round(g*255))},${Math.min(255, Math.round(b*255))})`;
-  ctx.fillRect(0, 0, 256, 256);
-  ctx.globalCompositeOperation = "destination-in";
-  ctx.drawImage(srcImg, sx, sy, sw, sh, 0, 0, 256, 256);
-  ctx.globalCompositeOperation = "source-over";
-}
-
-function renderNWWaterwheelRig(fxCtx, p, tSec) {
-  if (currentZone !== "nw") return;
-  if (!wheelAtlasImg.complete || !wheelAtlasImg.naturalWidth || !pierFgImg.complete || !pierFgImg.naturalWidth) return;
-  // Sync exact 24h daylight / dusk / starlit night illumination (wheel sits on SW-facing mill wall, subtly shaded in morning)
-  const wallLit = 0.78 + 0.22 * clamp(-p.L[0] * 0.55 + p.L[2] * 0.65, 0.0, 1.0);
-  const r = clamp(p.skyAmb[0] + p.sunDirect[0] * wallLit, 0.14, 1.12);
-  const g = clamp(p.skyAmb[1] + p.sunDirect[1] * wallLit, 0.16, 1.12);
-  const b = clamp(p.skyAmb[2] + p.sunDirect[2] * wallLit, 0.20, 1.12);
-
-  // Smooth 18 fps playback through the 12-frame 45-deg seamless cycle (~5.3s per full majestic waterwheel revolution!)
-  const fIdx = windOn ? (Math.floor(tSec * 18.0) % 12) : 0;
-  const sx = (fIdx % 4) * 256, sy = Math.floor(fIdx / 4) * 256;
-  drawLitCrop256(wheelLitCtx, wheelAtlasImg, sx, sy, 256, 256, r, g, b);
-
-  const pKey = `${Math.round(r*40)}_${Math.round(g*40)}_${Math.round(b*40)}`;
-  if (pKey !== lastPierLightKey) {
-    lastPierLightKey = pKey;
-    drawLitCrop256(pierLitCtx, pierFgImg, 0, 0, 256, 256, r, g, b);
-  }
-
-  // Exact crop mapping from 1536x2048 Retina (x0=420, y0=770, size=512x512) -> 720x960 canvas (196.875, 360.9375, 240, 240)
-  const dx = 420 / 1536 * W, dy = 770 / 2048 * H, dw = 512 / 1536 * W, dh = 512 / 2048 * H;
-  fxCtx.drawImage(wheelLitBuf, 0, 0, 256, 256, dx, dy, dw, dh);
-  fxCtx.drawImage(pierLitBuf,  0, 0, 256, 256, dx, dy, dw, dh);
-
-  // Subtle churning white spray droplets right where ascending paddles exit the brook
-  if (windOn) {
-    const dayAmt = clamp(1.0 - p.night * 1.4, 0, 1);
-    fxCtx.save();
-    for (let i = 0; i < 6; i++) {
-      const age = (tSec * 1.55 + i * 0.167) % 1.0;
-      const px = (0.455 + (i - 2.5) * 0.011 + age * 0.022) * W;
-      const py = (0.586 - Math.sin(age * Math.PI) * (0.010 + (i % 3) * 0.004)) * H;
-      const a = Math.sin(age * Math.PI) * (0.58 * (0.30 + 0.70 * dayAmt));
-      fxCtx.fillStyle = `rgba(242, 252, 255, ${a.toFixed(3)})`;
-      fxCtx.beginPath(); fxCtx.arc(px, py, 1.55, 0, Math.PI * 2); fxCtx.fill();
-    }
-    fxCtx.restore();
-  }
-}
-
 // === Zero-Jelly Rooted Hand-Painted Watercolor Grass & Wildflower Tufts (24h-Lit, Root=0.00px Fixed!) ===
 const tuftImg = new Image();
 tuftImg.src = "./grass_tufts_v44.png";
@@ -1456,10 +1390,7 @@ function renderCombatOverlay(p, tSec) {
   fctx.clearRect(0, 0, W, H);
   if (viewMode !== 0) return;
 
-  // 0a. NW True 3-Layer 24h-Lit Rigid Waterwheel (renders static frame 0 even if wind paused so wheel never vanishes!)
-  renderNWWaterwheelRig(fctx, p, tSec);
-
-  // 0b. Living World Ambient FX (Rooted swaying grass tufts, waterfall mist, drifting petals, butterflies, embers, star motes)
+  // 0. Living World Ambient FX (Rooted swaying grass tufts, waterfall mist, drifting petals, butterflies, embers, star motes)
   drawLivingEnvFX(fctx, p, tSec);
 
   if (!combatOn) return;
