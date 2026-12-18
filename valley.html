@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>星陨纪行 v5.0 — EM-V2-01 翡翠溪谷四区连通实机</title>
+<title>星陨纪行 v5.1 — EM-V2-01 翡翠溪谷四区连通实机</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -269,7 +269,7 @@
       </div>
 
       <div class="note">
-        <b>EM-V2-01 翡翠溪谷 · 四区原画零贴图活生态实机（v5.0）</b>：撤除全部外部草簇贴图，改用与 iOS 真机一致的<b>原画花草尖遮罩（<code>sr_grasstip_mask</code>）</b>在 WebGL 阴影计算前驱动底图自身野花与草尖轻柔随风摆动（平地 <code>0 px</code> 零果冻、100% 吃真实 24h 树影、零闪烁、100% 原画亲生笔触）。
+        <b>EM-V2-01 翡翠溪谷 · 四区统一风场活生态实机（v5.1）</b>：全图接入<b>单一山谷风场（西北→东南阵风波，约 5.4 秒呼吸节律）</b>——树冠摇曳、地面斑驳树影、草坪光影风浪、原画野花与草尖微摆（<code>sr_grasstip_mask</code>）、飘浮花瓣加速、瀑布水雾与营火火星全部共享同一阵风相位与风向，平地 <code>0 px</code> 零果冻、100% 原画亲生笔触。
       </div>
     </div>
   </div>
@@ -346,6 +346,13 @@ float leafDapple(vec2 p) {
   return clamp(0.5 + 0.32 * a + 0.18 * b, 0.0, 1.0);
 }
 
+// Unified Valley Wind Field (WNW -> ESE rolling gust front with calm lull + ~5.4s breathing rhythm)
+float evalValleyGust(vec2 uv, float t) {
+  float phase = uv.x * 4.8 + uv.y * 2.9 - t * 1.18;
+  float w = 0.5 + 0.5 * sin(phase + sin(uv.y * 3.8 - t * 0.42) * 0.50);
+  return smoothstep(0.18, 0.94, w);
+}
+
 void main() {
   vec3 alb0  = texture2D(uAlbedo, vUv).rgb;
   vec3 ctrl0 = sampleCtrl(vUv);
@@ -356,11 +363,8 @@ void main() {
   if (uMode == 1) { gl_FragColor = vec4(alb0, 1.0); return; }
   if (uMode == 2) { gl_FragColor = vec4(ctrl0, 1.0); return; }
 
-  // === Living Environment Motion v4.4 (ZERO-JELLY ARCHITECTURE):
-  //     - Ground terrain stays 100.0% RIGID (0.00px UV warp -> zero rubber-sheet jelly!)
-  //     - Meadow wind waves are pure sunlit/shaded light-waves + rooted hand-painted grass tufts on fx2d!
-  //     - Waterfalls & stream use continuous ONE-WAY downstream foam/glint ribbons (zero oscillating sine wobble!)
-  //     - Waterwheel shader hack REMOVED (will be replaced by true rigid sprite or alternate landmark per user call)
+  // === Living Environment Motion v5.1 (UNIFIED VALLEY WIND FIELD):
+  //     - ONE shared WNW -> ESE gust wave drives Tree Canopies, Ground Dapple Shadows, Meadow Sheen, Native Flower/Grass Tips, Petals, Mist & Embers!
   vec3 alb = alb0;
   float windSheen = 0.0;
   float waterSpark = 0.0;
@@ -369,40 +373,43 @@ void main() {
 
   if (uWindOn > 0.5) {
     vec2 px2uv = 1.0 / uTexSize;
-    // Calm sweeping valley breeze wave (WNW -> ESE, pure lighting modulation — ZERO ground pixel warping!)
-    float gustPhase = vUv.x * 6.0 + vUv.y * 3.6 - uTime * 1.45;
-    float gustWave = 0.5 + 0.5 * sin(gustPhase + sin(vUv.y * 4.5 - uTime * 0.55) * 0.55);
-    float gust = pow(gustWave, 1.45);
+    float gust = evalValleyGust(vUv, uTime);
 
-    // 1) Tree Canopy Micro-Rustle (subtle <=1.1px leaf breathing strictly inside G canopy mask; zero jelly!)
-    float canopyW = smoothstep(0.18, 0.78, fol0);
+    // 1) Tree Canopy Cohesive Wind Lean + Leaf Flutter (clearly readable ~2.5px ESE bend during gust, calm lull in between; trunks 0.00px!)
+    float canopyW = smoothstep(0.14, 0.72, fol0);
     if (canopyW > 0.02) {
-      float tSw1 = sin(uTime * 1.55 + vUv.y * 9.0 + vUv.x * 5.5);
-      float tSw2 = cos(uTime * 2.35 - vUv.x * 13.0 + vUv.y * 10.0);
-      vec2 cOffPx = vec2((tSw1 * 0.85 + tSw2 * 0.35) * (0.55 + 0.45 * gust),
-                         (tSw2 * 0.30)) * canopyW;
+      float tFlut1 = sin(uTime * 2.35 + vUv.y * 10.0 + vUv.x * 7.0);
+      float tFlut2 = cos(uTime * 3.40 - vUv.x * 14.0 + vUv.y * 11.0);
+      // Negative UV sample offset shifts visual pixels cleanly RIGHT & DOWN (ESE) in exact sync with gust front!
+      vec2 cOffPx = vec2(-(2.15 * gust + (tFlut1 * 0.65 + tFlut2 * 0.35) * (0.35 + 0.65 * gust)),
+                         -(0.65 * gust + tFlut2 * 0.35 * (0.35 + 0.65 * gust))) * canopyW;
       vec2 uvC = vUv + cOffPx * px2uv;
       float folC = sampleCtrl(uvC).g;
-      alb = mix(alb0, texture2D(uAlbedo, uvC).rgb, canopyW * smoothstep(0.12, 0.45, folC) * 0.85);
+      float mixC = canopyW * smoothstep(0.08, 0.38, folC);
+      alb = mix(alb0, texture2D(uAlbedo, uvC).rgb, mixC);
+      // Subtle sunlit leaf-turning shimmer as upper crown leaves catch light in the gust
+      windSheen += mixC * (gust - 0.35) * 0.065 * (0.35 + 0.65 * uDirWeight);
     }
 
-    // 2) Native Painted Flower & Grass-Blade Tip Sway (sr_grasstip_mask — 100% map's own brushstrokes, 100% real 24h tree shadows, 0% flicker, 0px flat-lawn jelly!)
+    // 2) Native Painted Flower & Grass-Blade Tip Sway (locked to exact same ESE gust front as trees above!)
     float isFlatGround = smoothstep(DATUM - 0.015, DATUM - 0.002, h0) * (1.0 - smoothstep(DATUM + 0.015, DATUM + 0.036, h0));
     float isMeadowCol  = smoothstep(0.10, 0.19, alb0.g - alb0.b) * (1.0 - smoothstep(0.035, 0.105, alb0.r - alb0.g));
     float grassW = isFlatGround * isMeadowCol * (1.0 - canopyW);
     vec2 tipM = texture2D(uTipMask, vUv).rg;
     float tipW = tipM.r * isFlatGround * (1.0 - canopyW);
     if (tipW > 0.02) {
-      float tSw = sin(uTime * 2.45 + tipM.g * 6.28318 + vUv.x * 8.0);
-      vec2 tOff = vec2((0.85 * gust + 1.35 * tSw * (0.45 + 0.55 * gust)), 0.30 * gust) * tipW;
+      float tSw = sin(uTime * 2.85 + tipM.g * 6.28318 + vUv.x * 8.0);
+      // Negative UV offset -> painted flower heads & blade tips lean cleanly ESE in lockstep with gust wave!
+      vec2 tOff = vec2(-(1.75 * gust + 0.85 * tSw * (0.30 + 0.70 * gust)),
+                       -(0.45 * gust + 0.25 * tSw * gust)) * tipW;
       vec2 uvT = vUv + tOff * px2uv;
       float dstSafe = texture2D(uTipMask, uvT).r + isMeadowCol * 0.5;
       alb = mix(alb, texture2D(uAlbedo, uvT).rgb, tipW * smoothstep(0.05, 0.35, dstSafe));
     }
     if (grassW > 0.01) {
-      // Soft natural sunlit breeze band gliding smoothly over rigid meadow
-      float waveCrest = (gust - 0.42) * 0.11;
-      windSheen = grassW * waveCrest * (0.40 + 0.60 * uDirWeight);
+      // Soft sunlit wind-wave band rolling across rigid meadow in exact sync with gust front
+      float waveCrest = (gust - 0.38) * 0.115;
+      windSheen += grassW * waveCrest * (0.40 + 0.60 * uDirWeight);
     }
 
     // 3) Waterfall & Shallow Brook: ZERO sine-wave UV wiggling! Pure continuous ONE-WAY downstream foam & sparkle ribbons!
@@ -528,10 +535,12 @@ void main() {
       vec2 avgFolUv = folUvSum / folWgtSum;
       // Blend canopy hit UV with pixel UV to preserve round leaf-cluster dapples without diagonal smearing
       vec2 dapUv = mix(avgFolUv, vUv, 0.32);
-      vec2 sway = vec2(sin(uTime * 0.72 + dapUv.y * 14.0) * 0.28,
-                       cos(uTime * 0.58 + dapUv.x * 11.0) * 0.18);
+      // Drive ground dapple shadow sway by the EXACT SAME valley wind gust hitting the casting tree crown!
+      float treeGust = (uWindOn > 0.5) ? evalValleyGust(avgFolUv, uTime) : 0.0;
+      vec2 sway = vec2(-(0.78 * treeGust + sin(uTime * 2.1 + dapUv.y * 12.0) * 0.24 * (0.35 + 0.65 * treeGust)),
+                       -(0.28 * treeGust + cos(uTime * 1.7 + dapUv.x * 10.0) * 0.16 * (0.35 + 0.65 * treeGust)));
       float d1 = leafDapple(dapUv * vec2(40.0, 52.0) + sway);
-      float d2 = leafDapple(dapUv * vec2(76.0, 100.0) - sway * 1.2);
+      float d2 = leafDapple(dapUv * vec2(76.0, 100.0) + sway * 1.25);
       float gap = smoothstep(0.48, 0.86, d1 * 0.65 + d2 * 0.35);
       folSh *= mix(0.92, 0.36, gap);
     }
@@ -1225,22 +1234,33 @@ const fireEmbers = Array.from({length: 12}, (_, i) => ({
   drift: ((i * 37) % 26) - 13,
 }));
 
+// Unified Valley Wind Field in JS (exact mirror of GLSL evalValleyGust so petals, mist & embers move in lockstep with trees & grass!)
+function evalValleyGustJS(u, v, t) {
+  const phase = u * 4.8 + v * 2.9 - t * 1.18;
+  const w = 0.5 + 0.5 * Math.sin(phase + Math.sin(v * 3.8 - t * 0.42) * 0.50);
+  const s = clamp((w - 0.18) / 0.76, 0, 1);
+  return s * s * (3 - 2 * s);
+}
+let lastPetalT = 0;
+
 function drawLivingEnvFX(fxCtx, p, tSec) {
   if (!windOn) return;
+  const pDt = lastPetalT ? Math.min(0.05, Math.max(0.0, tSec - lastPetalT)) : 0.016;
+  lastPetalT = tSec;
   fxCtx.save();
   const dayAmt = clamp(1.0 - p.night * 1.4, 0, 1);
 
-
-  // 1) NW Waterfall Mist & One-Way Falling Foam Droplets (ZERO jelly wobble!)
+  // 1) NW Waterfall Mist & One-Way Falling Foam Droplets (gently leaned ESE by the passing gust!)
   if (currentZone === "nw") {
     const srcs = [
       { x: 0.285 * W, y: 0.305 * H }, // Upper waterfall pool
       { x: 0.302 * W, y: 0.548 * H }, // Lower cascade pool
     ];
+    const mistGust = evalValleyGustJS(0.29, 0.42, tSec);
     for (const m of mistPuffs) {
       const s = srcs[m.src];
       const age = (tSec * 0.62 + m.phase) % 1.0;
-      const px = s.x + m.dx * (0.4 + age * 0.8) + Math.sin(tSec * 2.0 + m.phase * 9) * 3.0;
+      const px = s.x + m.dx * (0.4 + age * 0.8) + age * (4 + mistGust * 13) + Math.sin(tSec * 2.0 + m.phase * 9) * 2.5;
       const py = s.y - age * 20;
       const rad = 5.5 + age * 10.5;
       const alpha = Math.sin(age * Math.PI) * (0.24 * (0.35 + 0.65 * dayAmt));
@@ -1270,15 +1290,18 @@ function drawLivingEnvFX(fxCtx, p, tSec) {
     }
   }
 
-  // 2) Drifting Wind Petals & Dandelion Seeds (WNW -> ESE matching grass wave!)
-  const petalAlphaBase = 0.42 * (0.25 + 0.75 * dayAmt);
+  // 2) Drifting Wind Petals & Dandelion Seeds (accelerate smoothly ESE the instant the unified gust wave hits them!)
+  const petalAlphaBase = 0.44 * (0.25 + 0.75 * dayAmt);
   for (const pt of ambientPetals) {
-    const x = (pt.x + tSec * pt.vx + Math.sin(tSec * 1.4 + pt.ph) * 14) % W;
-    const y = (pt.y + tSec * pt.vy + Math.cos(tSec * 1.8 + pt.ph) * 8) % H;
-    const flutter = 0.5 + 0.5 * Math.sin(tSec * 4.5 + pt.ph);
+    const gLocal = evalValleyGustJS(pt.x / W, pt.y / H, tSec);
+    const boost = 0.42 + 1.55 * gLocal;
+    pt.x = (pt.x + pDt * pt.vx * boost + Math.sin(tSec * 1.6 + pt.ph) * 0.18 + W) % W;
+    pt.y = (pt.y + pDt * pt.vy * boost + Math.cos(tSec * 1.9 + pt.ph) * 0.14 + H) % H;
+    const x = pt.x, y = pt.y;
+    const flutter = 0.5 + 0.5 * Math.sin(tSec * (3.2 + 2.8 * gLocal) + pt.ph);
     fxCtx.save();
     fxCtx.translate(x, y);
-    fxCtx.rotate(Math.sin(tSec * 2.2 + pt.ph) * 0.7);
+    fxCtx.rotate(Math.sin(tSec * 2.4 + pt.ph) * 0.7 + gLocal * 0.35);
     fxCtx.fillStyle = pt.kind === 0 ? `rgba(255, 252, 225, ${(petalAlphaBase * (0.6 + 0.4*flutter)).toFixed(3)})`
                     : pt.kind === 1 ? `rgba(255, 240, 175, ${(petalAlphaBase * 0.85).toFixed(3)})`
                                     : `rgba(225, 245, 210, ${(petalAlphaBase * 0.75).toFixed(3)})`;
@@ -1304,14 +1327,15 @@ function drawLivingEnvFX(fxCtx, p, tSec) {
     }
   }
 
-  // 4) Rising Warm Fire Embers at Night Campfires (NW & SW Goblin Camp)
+  // 4) Rising Warm Fire Embers at Night Campfires (lean smoothly ESE in exact sync with passing valley gust!)
   if (fireOn && p.fire > 0.12) {
     const cUV = (currentZone === "nw") ? ZONE_CFG.nw.campUV : [0.7244, 0.2242];
     const cx = cUV[0] * W, cy = cUV[1] * H;
+    const fireGust = evalValleyGustJS(cUV[0], cUV[1], tSec);
     for (const em of fireEmbers) {
       const age = (tSec * 0.55 + em.phase) % 1.0;
-      const ex = cx + em.drift * (0.35 + age * 0.9) + Math.sin(tSec * 3.5 + em.phase * 12) * 4 + age * 10;
-      const ey = cy - 6 - age * 52;
+      const ex = cx + em.drift * (0.35 + age * 0.7) + Math.sin(tSec * 3.5 + em.phase * 12) * 3.5 + age * (6 + fireGust * 22);
+      const ey = cy - 6 - age * (54 - fireGust * 8);
       const a = Math.sin(age * Math.PI) * clamp(p.fire, 0, 1) * 0.92;
       fxCtx.fillStyle = `rgba(255, 196, 84, ${a.toFixed(3)})`;
       fxCtx.beginPath(); fxCtx.arc(ex, ey, 1.4 * (1.1 - age * 0.5), 0, Math.PI * 2); fxCtx.fill();
