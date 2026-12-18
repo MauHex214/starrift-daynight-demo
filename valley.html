@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>星陨纪行 v4.9 — EM-V2-01 翡翠溪谷四区连通实机</title>
+<title>星陨纪行 v5.0 — EM-V2-01 翡翠溪谷四区连通实机</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -269,7 +269,7 @@
       </div>
 
       <div class="note">
-        <b>EM-V2-01 翡翠溪谷 · 四区零果冻活生态实机（v4.9）</b>：底图地皮 <code>0 px</code> 零果冻；草地采用“根部钉死、仅草尖随风弯曲”的手绘水彩独立草簇/野花层（同步 24h 光照）；瀑布与溪流为单向下流亮纹+水雾；<b>NW 磨坊木水车已重绘为生苔破损的停转旧水车</b>（自然融入场景故事感，全图统一纯手绘水彩质感）。
+        <b>EM-V2-01 翡翠溪谷 · 四区原画零贴图活生态实机（v5.0）</b>：撤除全部外部草簇贴图，改用与 iOS 真机一致的<b>原画花草尖遮罩（<code>sr_grasstip_mask</code>）</b>在 WebGL 阴影计算前驱动底图自身野花与草尖轻柔随风摆动（平地 <code>0 px</code> 零果冻、100% 吃真实 24h 树影、零闪烁、100% 原画亲生笔触）。
       </div>
     </div>
   </div>
@@ -298,6 +298,7 @@ precision highp float;
 varying vec2 vUv;
 uniform sampler2D uAlbedo;
 uniform sampler2D uCtrl; // R = Shallow-Stream Semantic Height (Meadow=0.22, Water=0.175..0.255), G = Clean Foliage, B = Window Panes
+uniform sampler2D uTipMask; // R = Native painted flower/grass-blade tip bend weight (0 on flat ground & roots!), G = smooth phase
 uniform vec2 uTexSize;
 uniform vec3 uLightDir;
 uniform vec3 uSkyAmb;
@@ -385,13 +386,22 @@ void main() {
       alb = mix(alb0, texture2D(uAlbedo, uvC).rgb, canopyW * smoothstep(0.12, 0.45, folC) * 0.85);
     }
 
-    // 2) Meadow Pure Light-Wave Breeze (0.00px UV distortion! Ground stays rock-solid; rooted grass tufts sway on fx2d!)
+    // 2) Native Painted Flower & Grass-Blade Tip Sway (sr_grasstip_mask — 100% map's own brushstrokes, 100% real 24h tree shadows, 0% flicker, 0px flat-lawn jelly!)
     float isFlatGround = smoothstep(DATUM - 0.015, DATUM - 0.002, h0) * (1.0 - smoothstep(DATUM + 0.015, DATUM + 0.036, h0));
     float isMeadowCol  = smoothstep(0.10, 0.19, alb0.g - alb0.b) * (1.0 - smoothstep(0.035, 0.105, alb0.r - alb0.g));
     float grassW = isFlatGround * isMeadowCol * (1.0 - canopyW);
+    vec2 tipM = texture2D(uTipMask, vUv).rg;
+    float tipW = tipM.r * isFlatGround * (1.0 - canopyW);
+    if (tipW > 0.02) {
+      float tSw = sin(uTime * 2.45 + tipM.g * 6.28318 + vUv.x * 8.0);
+      vec2 tOff = vec2((0.85 * gust + 1.35 * tSw * (0.45 + 0.55 * gust)), 0.30 * gust) * tipW;
+      vec2 uvT = vUv + tOff * px2uv;
+      float dstSafe = texture2D(uTipMask, uvT).r + isMeadowCol * 0.5;
+      alb = mix(alb, texture2D(uAlbedo, uvT).rgb, tipW * smoothstep(0.05, 0.35, dstSafe));
+    }
     if (grassW > 0.01) {
-      // Soft natural sunlit breeze band gliding smoothly over rigid meadow (zero rubber distortion!)
-      float waveCrest = (gust - 0.42) * 0.105;
+      // Soft natural sunlit breeze band gliding smoothly over rigid meadow
+      float waveCrest = (gust - 0.42) * 0.11;
       windSheen = grassW * waveCrest * (0.40 + 0.60 * uDirWeight);
     }
 
@@ -1195,44 +1205,7 @@ function drawLitMob(sp, x, y, sz, facing, rgb, hitFlash) {
 }
 
 
-// === Zero-Jelly Rooted Hand-Painted Watercolor Grass & Wildflower Tufts (24h-Lit, Root=0.00px Fixed!) ===
-const tuftImg = new Image();
-tuftImg.src = "./grass_tufts_v3.png?v=49";
-const tuftLitCanvas = document.createElement("canvas");
-tuftLitCanvas.width = 512; tuftLitCanvas.height = 128;
-const tuftLitCtx = tuftLitCanvas.getContext("2d");
-let lastTuftLightKey = "";
-
-function getLitTuftStrip(p) {
-  if (!tuftImg.complete || !tuftImg.naturalWidth) return null;
-  const r = clamp(p.skyAmb[0] + p.sunDirect[0] * 0.88, 0.14, 1.12);
-  const g = clamp(p.skyAmb[1] + p.sunDirect[1] * 0.88, 0.16, 1.12);
-  const b = clamp(p.skyAmb[2] + p.sunDirect[2] * 0.88, 0.20, 1.12);
-  const key = `${Math.round(r*36)}_${Math.round(g*36)}_${Math.round(b*36)}`;
-  if (key !== lastTuftLightKey) {
-    lastTuftLightKey = key;
-    tuftLitCtx.globalCompositeOperation = "source-over";
-    tuftLitCtx.clearRect(0, 0, 512, 128);
-    tuftLitCtx.drawImage(tuftImg, 0, 0, 512, 128);
-    tuftLitCtx.globalCompositeOperation = "multiply";
-    tuftLitCtx.fillStyle = `rgb(${Math.min(255, Math.round(r*255))},${Math.min(255, Math.round(g*255))},${Math.min(255, Math.round(b*255))})`;
-    tuftLitCtx.fillRect(0, 0, 512, 128);
-    tuftLitCtx.globalCompositeOperation = "destination-in";
-    tuftLitCtx.drawImage(tuftImg, 0, 0, 512, 128);
-    tuftLitCtx.globalCompositeOperation = "source-over";
-  }
-  return tuftLitCanvas;
-}
-
-// Verified pure-meadow root anchors [u, v, tuftType(0..3), scale, flip] — zero overlap with roads, stones, water, buildings, or Stage D spots!
-const MEADOW_TUFTS = {
-  nw: [[0.422, 0.113, 0, 0.82, 1], [0.194, 0.375, 2, 0.78, -1], [0.254, 0.377, 2, 0.84, -1], [0.078, 0.412, 3, 0.88, -1], [0.05, 0.419, 0, 0.66, 1], [0.331, 0.444, 3, 0.66, -1], [0.311, 0.454, 0, 0.94, 1], [0.158, 0.519, 0, 0.66, 1], [0.178, 0.529, 3, 0.94, -1], [0.277, 0.646, 2, 0.78, -1], [0.328, 0.671, 2, 0.79, 1], [0.789, 0.696, 0, 0.88, 1], [0.817, 0.702, 3, 0.66, -1], [0.892, 0.715, 1, 0.76, 1], [0.268, 0.717, 1, 0.78, 1], [0.122, 0.746, 3, 0.82, -1], [0.147, 0.754, 0, 0.66, 1], [0.936, 0.758, 2, 0.84, -1], [0.165, 0.79, 1, 0.81, 1], [0.284, 0.819, 2, 0.76, -1], [0.118, 0.835, 1, 0.84, -1], [0.064, 0.835, 1, 0.81, -1], [0.2, 0.887, 2, 0.81, 1], [0.376, 0.954, 1, 0.85, 1]],
-  ne: [[0.722, 0.054, 0, 0.94, 1], [0.75, 0.06, 3, 0.66, -1], [0.578, 0.138, 3, 0.82, -1], [0.603, 0.146, 0, 0.66, 1], [0.089, 0.188, 3, 0.88, -1], [0.061, 0.194, 0, 0.66, 1], [0.478, 0.354, 3, 0.94, -1], [0.311, 0.471, 0, 0.82, 1], [0.286, 0.479, 3, 0.66, -1], [0.844, 0.629, 0, 0.88, 1], [0.872, 0.635, 3, 0.66, -1], [0.76, 0.688, 1, 0.79, -1], [0.848, 0.731, 1, 0.88, 1], [0.78, 0.746, 2, 0.76, -1], [0.725, 0.765, 2, 0.83, 1], [0.323, 0.767, 1, 0.79, -1], [0.834, 0.775, 2, 0.82, 1], [0.887, 0.779, 1, 0.79, 1], [0.223, 0.781, 2, 0.81, -1], [0.779, 0.815, 1, 0.76, 1], [0.393, 0.825, 1, 0.82, -1], [0.849, 0.827, 1, 0.91, -1], [0.304, 0.831, 1, 0.8, -1], [0.344, 0.854, 1, 0.83, 1], [0.397, 0.865, 1, 0.77, 1]],
-  sw: [[0.13, 0.062, 2, 0.84, -1], [0.2, 0.212, 3, 0.94, -1], [0.172, 0.219, 0, 0.66, 1], [0.4, 0.362, 0, 0.94, 1], [0.375, 0.371, 3, 0.66, -1], [0.272, 0.55, 1, 0.79, 1], [0.433, 0.579, 3, 0.82, -1], [0.282, 0.621, 1, 0.85, -1], [0.229, 0.627, 1, 0.82, -1], [0.178, 0.688, 3, 0.88, -1], [0.203, 0.696, 0, 0.66, 1], [0.833, 0.713, 0, 0.88, 1], [0.712, 0.717, 1, 0.82, 1], [0.861, 0.719, 3, 0.66, -1], [0.767, 0.735, 1, 0.86, -1], [0.637, 0.773, 1, 0.86, -1], [0.567, 0.785, 1, 0.79, 1], [0.534, 0.831, 1, 0.76, 1], [0.626, 0.85, 2, 0.77, -1], [0.688, 0.867, 2, 0.89, -1], [0.89, 0.881, 2, 0.76, 1], [0.839, 0.885, 2, 0.84, 1], [0.769, 0.91, 2, 0.76, 1], [0.322, 0.921, 0, 0.82, 1], [0.297, 0.929, 3, 0.66, -1]],
-  se: [[0.826, 0.044, 1, 0.79, -1], [0.691, 0.05, 2, 0.78, 1], [0.76, 0.06, 1, 0.76, 1], [0.468, 0.081, 2, 0.9, -1], [0.521, 0.106, 1, 0.82, 1], [0.472, 0.127, 1, 0.83, 1], [0.251, 0.227, 1, 0.84, -1], [0.4, 0.246, 0, 0.82, 1], [0.375, 0.254, 3, 0.66, -1], [0.097, 0.438, 1, 0.82, 1], [0.122, 0.483, 1, 0.79, 1], [0.833, 0.496, 0, 0.88, 1], [0.808, 0.504, 3, 0.66, -1], [0.764, 0.552, 1, 0.83, -1], [0.656, 0.571, 3, 0.82, -1], [0.681, 0.579, 0, 0.66, 1], [0.8, 0.629, 0, 0.94, 1], [0.448, 0.794, 1, 0.81, -1], [0.833, 0.796, 3, 0.94, -1], [0.806, 0.802, 0, 0.66, 1], [0.395, 0.833, 1, 0.85, 1], [0.442, 0.848, 1, 0.88, -1], [0.656, 0.871, 3, 0.88, -1], [0.35, 0.873, 1, 0.92, -1], [0.628, 0.877, 0, 0.66, 1]],
-};
-
-// === Living World Ambient Particles (Rooted Swaying Tufts, Waterfall Mist, Petals, Butterflies, Embers, Star Motes) ===
+// === Living World Ambient Particles (Waterfall Mist, Petals, Butterflies, Embers, Star Motes — zero external grass stickers!) ===
 const ambientPetals = Array.from({length: 12}, (_, i) => ({
   x: ((i * 73) % 700), y: ((i * 119) % 920),
   vx: 20 + (i % 5) * 5, vy: 10 + (i % 4) * 3.0,
@@ -1257,31 +1230,6 @@ function drawLivingEnvFX(fxCtx, p, tSec) {
   fxCtx.save();
   const dayAmt = clamp(1.0 - p.night * 1.4, 0, 1);
 
-  // 0) Root-Anchored Hand-Painted Watercolor Grass & Wildflower Tufts (Root stays 0.00px fixed; ONLY tips bend with gust!)
-  const litTuft = getLitTuftStrip(p);
-  const tufts = MEADOW_TUFTS[currentZone] || [];
-  if (litTuft) {
-    fxCtx.save();
-    fxCtx.globalAlpha = 0.86;
-    for (let i = 0; i < tufts.length; i++) {
-      const [u, v, tidx, sc, fl] = tufts[i];
-      const tx = u * W, ty = v * H;
-      const gustPhase = u * 6.0 + v * 3.6 - tSec * 1.45;
-      const gustWave = 0.5 + 0.5 * Math.sin(gustPhase + Math.sin(v * 4.5 - tSec * 0.55) * 0.55);
-      const gust = Math.pow(gustWave, 1.45);
-      const localSway = Math.sin(tSec * 2.7 + u * 23.0 + v * 17.0 + i * 0.9);
-      // Negative shear bends top (y < 0) cleanly rightward (ESE) while keeping root (y = 0) 0.00px rock-solid!
-      const shear = -(0.04 + 0.25 * gust + 0.075 * localSway * (0.45 + 0.55 * gust));
-      const sz = (tidx === 0 || tidx === 3 ? 28 : 25) * sc;
-      fxCtx.save();
-      fxCtx.translate(tx, ty);
-      fxCtx.transform(1, 0, shear, 1, 0, 0);
-      fxCtx.scale(fl, 1);
-      fxCtx.drawImage(litTuft, tidx * 128, 0, 128, 128, -sz * 0.5, -sz + 3, sz, sz);
-      fxCtx.restore();
-    }
-    fxCtx.restore();
-  }
 
   // 1) NW Waterfall Mist & One-Way Falling Foam Droplets (ZERO jelly wobble!)
   if (currentZone === "nw") {
@@ -1503,6 +1451,7 @@ function renderCombatOverlay(p, tSec) {
 const uLoc = (n) => gl.getUniformLocation(prog, n);
 gl.uniform1i(uLoc("uAlbedo"), 0);
 gl.uniform1i(uLoc("uCtrl"), 1);
+gl.uniform1i(uLoc("uTipMask"), 2);
 gl.uniform2f(uLoc("uTexSize"), W, H);
 
 let loaded = 0;
@@ -1650,6 +1599,7 @@ const SPOT_CFG = {
 let currentZone = (qs.get("zone") && ZONE_CFG[qs.get("zone")]) ? qs.get("zone") : "nw";
 let currentSpot = (qs.get("spot") && SPOT_CFG[qs.get("spot")]) ? qs.get("spot") : "wagon";
 const texBank = {};
+const tipBank = {};
 
 function bindActiveTex() {
   if (!gl) return;
@@ -1658,6 +1608,7 @@ function bindActiveTex() {
   if (!pair || !pair.alb || !pair.ctrl) return;
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, pair.alb);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, pair.ctrl);
+  if (tipBank[currentZone]) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tipBank[currentZone]); }
 }
 
 function setZone(z) {
@@ -1710,9 +1661,25 @@ function loadTexPair(key, albSrc, ctrlSrc, onDone) {
   loadOne(ctrlSrc, "ctrl");
 }
 
+function loadTipTex(z, src, onDone) {
+  const img = new Image();
+  img.onload = () => {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    tipBank[z] = t;
+    onDone();
+  };
+  img.src = src;
+}
+
 let totalLoaded = 0;
 function onOneLoaded() {
-  if (++totalLoaded === 12) {
+  if (++totalLoaded === 16) {
     setSpot(currentSpot);
     setZone(currentZone);
     requestAnimationFrame(loop);
@@ -1725,6 +1692,10 @@ if (gl) {
   loadTexPair("sw_base",   SPOT_CFG.base.alb,   SPOT_CFG.base.ctrl,   onOneLoaded);
   loadTexPair("sw_wagon",  SPOT_CFG.wagon.alb,  SPOT_CFG.wagon.ctrl,  onOneLoaded);
   loadTexPair("sw_goblin", SPOT_CFG.goblin.alb, SPOT_CFG.goblin.ctrl, onOneLoaded);
+  loadTipTex("nw", "./em_v2_nw_tip_mask.png?v=50", onOneLoaded);
+  loadTipTex("ne", "./em_v2_ne_tip_mask.png?v=50", onOneLoaded);
+  loadTipTex("sw", "./em_v2_sw_tip_mask.png?v=50", onOneLoaded);
+  loadTipTex("se", "./em_v2_se_tip_mask.png?v=50", onOneLoaded);
 }
 </script>
 </body>
