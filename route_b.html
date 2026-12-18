@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>路线 B 实验 · 香草社式 2D 网格顶点弯曲（EM-V2-NE 白桦林）</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
+  .wrap { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; max-width: 1120px; }
+  .stage { position: relative; width: 468px; height: 624px; border-radius: 12px; overflow: hidden; box-shadow: 0 18px 48px rgba(0,0,0,0.55); border: 1px solid #263244; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .panel { width: 340px; background: #141b24; border: 1px solid #243041; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 13px; }
+  h2 { margin: 0; font-size: 16px; color: #f0f6fc; }
+  .sub { font-size: 12px; color: #8b9bb0; line-height: 1.5; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { flex: 1; min-width: 90px; padding: 8px 10px; border-radius: 8px; border: 1px solid #2c3b4f; background: #1c2633; color: #dbe7f5; font-size: 12px; cursor: pointer; }
+  button.active { background: #26486e; border-color: #5ca2f5; color: #fff; font-weight: 600; }
+  .ctrl { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: #b7c6d8; }
+  .ctrl-head { display: flex; justify-content: space-between; }
+  input[type=range] { width: 100%; accent-color: #5ca2f5; }
+  .note { font-size: 12px; color: #9ab0c7; background: #10161e; border: 1px solid #222e3d; border-radius: 8px; padding: 10px; line-height: 1.55; }
+  .badge { display: inline-block; padding: 2px 7px; border-radius: 99px; background: #1f3d2c; color: #8ff0b3; font-size: 11px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage">
+    <canvas id="glc" width="720" height="960"></canvas>
+  </div>
+  <div class="panel">
+    <div>
+      <span class="badge">路线 B · 香草社 / UbiArt 同款技术</span>
+      <h2 style="margin-top:6px;">EM-V2-NE · 2D 网格顶点弯曲小样</h2>
+      <div class="sub">把前景两棵白桦整株抠成独立透明层 + 原画无缝补全背后草坡，在 WebGL 内构建 <b>24×32 细分网格</b>，用非线性曲线 <code>pow(h, 2.2)</code> 驱动树梢大幅摆动。</div>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-head"><span>风力幅度（树梢最大摆幅）</span><span id="ampVal">7.5 px</span></div>
+      <input id="ampSlider" type="range" min="0" max="14" step="0.5" value="7.5" />
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-head"><span>昼夜时刻（实时同步 24h 光照）</span><span id="hrVal">15:30</span></div>
+      <input id="hrSlider" type="range" min="5.5" max="22.5" step="0.1" value="15.5" />
+    </div>
+
+    <div class="row">
+      <button onclick="setHr(7.5)">清晨 07:30</button>
+      <button onclick="setHr(12.5)">正午 12:30</button>
+      <button onclick="setHr(17.7)">黄昏 17:42</button>
+      <button onclick="setHr(21.5)">星夜 21:30</button>
+    </div>
+
+    <div class="row">
+      <button class="active" id="meshBtn" onclick="toggleMesh()">🌿 网格弯曲：开</button>
+      <button id="wireBtn" onclick="toggleWire()">🕸️ 查看网格线</button>
+    </div>
+
+    <div class="note">
+      <b>重点观察 3 处细节</b>：<br>
+      1. <b>零白边</b>：把风力拉到 <code>12 px</code>，看左侧白桦外轮廓大幅右倾时，背后露出的是真实补画的阳光草坡，绝无单层拉扯的双轮廓白边。<br>
+      2. <b>零果冻</b>：树根钉死在地面 <code>0.00 px</code>，树干微微自然弓弯，树梢顺风大弧度轻甩，并自带圆弧微垂。<br>
+      3. <b>100% 原画画风 + 24h 同步光影</b>：切到黄昏/星夜，独立白桦层与背后草坡、地面同步摇曳的斑驳树影完全同光同色。
+    </div>
+  </div>
+</div>
+
+<script>
+const W = 720, H = 960;
+const canvas = document.getElementById("glc");
+const gl = canvas.getContext("webgl", { alpha: false, antialias: true, preserveDrawingBuffer: true });
+
+// 1) Background 24h Lighting & Shadow Shader (identical to valley.html v5.3!)
+const BG_VS = `
+attribute vec2 aPos;
+varying vec2 vUv;
+void main() {
+  vUv = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5);
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}`;
+
+const BG_FS = `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D uAlbedo;
+uniform sampler2D uCtrl;
+uniform sampler2D uTipMask;
+uniform vec2 uTexSize;
+uniform vec3 uLightDir;
+uniform vec3 uSkyAmb;
+uniform vec3 uSunDirect;
+uniform float uDirWeight;
+uniform float uShStr;
+uniform float uNightAmt;
+uniform float uTime;
+uniform float uWindScale;
+
+const float DATUM = 0.22;
+vec3 sampleCtrl(vec2 uv) {
+  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec3(DATUM, 0.0, 0.0);
+  return texture2D(uCtrl, uv).rgb;
+}
+float sampleH(vec2 uv) { return sampleCtrl(uv).r; }
+float ignNoise(vec2 xy) { return fract(52.9829189 * fract(dot(xy, vec2(0.06711056, 0.00583715)))); }
+float leafDapple(vec2 p) {
+  float a = sin(p.x + sin(p.y * 0.85)) * cos(p.y * 1.05 - cos(p.x * 0.78));
+  float b = sin(p.x * 2.05 - p.y * 1.55 + 1.3) * cos(p.x * 1.45 + p.y * 2.25);
+  return clamp(0.5 + 0.32 * a + 0.18 * b, 0.0, 1.0);
+}
+float evalValleyGust(vec2 uv, float t) {
+  float phase = uv.x * 4.8 + uv.y * 2.9 - t * 1.18;
+  float w = 0.5 + 0.5 * sin(phase + sin(uv.y * 3.8 - t * 0.42) * 0.50);
+  return smoothstep(0.18, 0.94, w);
+}
+float radialGlow(vec2 uv, vec2 c, float radPx, float pwr) {
+  return pow(clamp(1.0 - length((uv - c) * uTexSize) / radPx, 0.0, 1.0), pwr);
+}
+
+void main() {
+  vec3 alb0 = texture2D(uAlbedo, vUv).rgb;
+  vec3 ctrl0 = sampleCtrl(vUv);
+  float h0 = ctrl0.r, fol0 = ctrl0.g;
+  vec3 alb = alb0;
+  vec2 px2uv = 1.0 / uTexSize;
+  float gust = evalValleyGust(vUv, uTime);
+  float windSheen = 0.0;
+
+  // Native flower/grass tip sway & sunlit meadow wind-wave
+  float isFlat = smoothstep(DATUM - 0.015, DATUM - 0.002, h0) * (1.0 - smoothstep(DATUM + 0.015, DATUM + 0.036, h0));
+  float isMeadow = smoothstep(0.10, 0.19, alb0.g - alb0.b) * (1.0 - smoothstep(0.035, 0.105, alb0.r - alb0.g));
+  vec2 tipM = texture2D(uTipMask, vUv).rg;
+  float tipW = tipM.r * isFlat * (1.0 - smoothstep(0.18, 0.65, fol0));
+  if (tipW > 0.02 && uWindScale > 0.01) {
+    float tSw = sin(uTime * 2.8 + tipM.g * 6.283 + vUv.x * 8.0);
+    vec2 tOff = vec2(-(1.8 * gust + 0.8 * tSw * (0.3 + 0.7 * gust)), -(0.45 * gust)) * tipW * clamp(uWindScale / 7.5, 0.0, 1.4);
+    alb = mix(alb, texture2D(uAlbedo, vUv + tOff * px2uv).rgb, tipW * 0.88);
+  }
+  if (isFlat * isMeadow > 0.01 && uWindScale > 0.01) {
+    windSheen = isFlat * isMeadow * (gust - 0.38) * 0.11 * (0.4 + 0.6 * uDirWeight);
+  }
+
+  float hAbove = max(0.0, h0 - DATUM);
+  vec2 px1 = 2.0 / uTexSize, px2 = 6.0 / uTexSize;
+  float hx = (sampleH(vUv+vec2(px1.x,0))-sampleH(vUv-vec2(px1.x,0)))*8.8 + (sampleH(vUv+vec2(px2.x,0))-sampleH(vUv-vec2(px2.x,0)))*5.4;
+  float hy = (sampleH(vUv+vec2(0,px1.y))-sampleH(vUv-vec2(0,px1.y)))*8.8 + (sampleH(vUv+vec2(0,px2.y))-sampleH(vUv-vec2(0,px2.y)))*5.4;
+  vec3 N = normalize(vec3(-hx, -hy, 1.0));
+
+  float ign = ignNoise(gl_FragCoord.xy);
+  float hWorldPx = 230.0;
+  float elNorm = clamp((uLightDir.z - 0.08) / 0.82, 0.0, 1.0);
+  vec2 projVec = vec2(uLightDir.x, uLightDir.y - 0.286 * uLightDir.z);
+  float projLen = max(0.14, length(projVec));
+  vec2 mDir = projVec / projLen;
+  float tanEl = max(0.11, uLightDir.z / projLen);
+  float maxReach = clamp(hWorldPx / tanEl, 48.0, 360.0);
+  float softBase = mix(0.018, 0.010, elNorm), softSlope = mix(0.00022, 0.00012, elNorm), rayBias = mix(0.018, 0.013, elNorm);
+
+  float shadow = 0.0;
+  if (uShStr > 0.001) {
+    float solidSh = 0.0, folSh = 0.0, folWgtSum = 0.0;
+    vec2 folUvSum = vec2(0.0);
+    for (int i = 1; i <= 40; i++) {
+      float u = clamp((float(i) - 0.5 + (ign - 0.5) * 0.85) / 40.0, 0.002, 1.0);
+      float frac = pow(u, 1.24);
+      float distPx = frac * maxReach;
+      vec2 suv = vUv + (mDir * distPx) / uTexSize;
+      float rayZ = h0 + (distPx * tanEl) / hWorldPx + rayBias;
+      vec3 cs = sampleCtrl(suv);
+      float tailFade = 1.0 - smoothstep(0.75, 1.0, frac);
+      float soft = (softBase + softSlope * distPx) * mix(1.0, 1.32, cs.g);
+      float hit = clamp((cs.r - rayZ) / soft, 0.0, 1.0) * tailFade;
+      solidSh = max(solidSh, hit * (1.0 - cs.g));
+      float fHit = hit * cs.g;
+      folSh = max(folSh, fHit);
+      if (fHit > 0.02) { float nw = fHit * (1.4 - 0.8 * frac); folUvSum += suv * nw; folWgtSum += nw; }
+    }
+    if (folSh > 0.01 && folWgtSum > 0.001) {
+      vec2 avgFolUv = folUvSum / folWgtSum;
+      vec2 dapUv = mix(avgFolUv, vUv, 0.32);
+      float tg = evalValleyGust(avgFolUv, uTime) * clamp(uWindScale / 7.5, 0.0, 1.6);
+      vec2 sw = vec2(-(1.15 * tg + sin(uTime * 2.1 + dapUv.y * 12.0) * 0.25), -(0.35 * tg));
+      float gap = smoothstep(0.48, 0.86, leafDapple(dapUv*vec2(40.,52.)+sw)*0.65 + leafDapple(dapUv*vec2(76.,100.)+sw*1.25)*0.35);
+      folSh *= mix(0.92, 0.36, gap);
+    }
+    shadow = max(solidSh, folSh);
+    shadow *= mix(1.0, clamp(1.0 - max(0.0, hAbove - 0.38) * 1.35, 0.30, 1.0), fol0);
+  }
+  float shadowVis = 1.0 - clamp(shadow * uShStr, 0.0, 1.0);
+  float surfShade = clamp(1.0 + clamp(hAbove / 0.10, 0.0, 1.0) * uDirWeight * ((clamp(dot(N, uLightDir), 0.0, 1.0) - 0.50) * 0.62), 0.58, 1.22);
+  vec3 col = alb * (uSkyAmb + uSunDirect * surfShade * shadowVis) + alb * vec3(1.06, 1.08, 0.76) * (windSheen * mix(0.35, 1.0, shadowVis));
+  // NE Star Obelisk subtle night shimmer
+  if (uNightAmt > 0.22) {
+    col += vec3(0.75, 0.88, 1.0) * radialGlow(vUv, vec2(0.716, 0.328), 18.0, 2.2) * clamp((uNightAmt-0.22)/0.78, 0.0, 1.0) * (0.65 + 0.35*sin(uTime*2.1)) * 0.6;
+  }
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+// 2) Vanillaware 24x32 Tessellated 2D Mesh Vertex Bending Shader for Extracted Silver Birches!
+const TREE_VS = `
+attribute vec2 aGrid; // [0..1, 0..1] inside birch sprite box
+varying vec2 vUv;
+varying float vGust;
+uniform vec4 uRectUv; // (u0, v0, du, dv) in [0..1] screen UV space
+uniform vec2 uTexSize;
+uniform float uTime;
+uniform float uWindAmpPx;
+
+float evalValleyGust(vec2 uv, float t) {
+  float phase = uv.x * 4.8 + uv.y * 2.9 - t * 1.18;
+  float w = 0.5 + 0.5 * sin(phase + sin(uv.y * 3.8 - t * 0.42) * 0.50);
+  return smoothstep(0.18, 0.94, w);
+}
+
+void main() {
+  vUv = aGrid;
+  vec2 worldUv = vec2(uRectUv.x + aGrid.x * uRectUv.z, uRectUv.y + aGrid.y * uRectUv.w);
+  float gust = evalValleyGust(worldUv, uTime);
+  vGust = gust;
+
+  // Individual root anchor heights: left birch roots at aGrid.y ~ 0.97, right birch roots slightly higher on slope ~ 0.86!
+  float rootY = mix(0.97, 0.85, smoothstep(0.42, 0.62, aGrid.x));
+  float hNorm = clamp((rootY - aGrid.y) / rootY, 0.0, 1.0);
+  // True Vanillaware non-linear cantilever bend: base=0.00px rigid, trunk stiff, treetops sway freely!
+  float bend = pow(hNorm, 2.15);
+  // Subtle independent sway lag between left birch & tall right birch + airy leaf-tip ripple
+  float treeLag = smoothstep(0.42, 0.62, aGrid.x) * 0.65;
+  float osc = sin(uTime * 2.15 - treeLag + aGrid.y * 1.8) * 0.24 + cos(uTime * 3.25 + aGrid.x * 4.5 - aGrid.y * 3.5) * 0.08;
+  float dxPx = uWindAmpPx * (0.78 * gust + osc * (0.35 + 0.65 * gust)) * bend;
+  // Physical arc droop: as a tree bends horizontally by dx, its tip subtly dips downward by dx^2 / (2*L)
+  float dyPx = (dxPx * dxPx) / 280.0 + uWindAmpPx * 0.14 * gust * bend;
+
+  vec2 finalUv = worldUv + vec2(dxPx, dyPx) / uTexSize;
+  vec2 ndc = vec2(finalUv.x * 2.0 - 1.0, 1.0 - finalUv.y * 2.0);
+  gl_Position = vec4(ndc, 0.0, 1.0);
+}`;
+
+const TREE_FS = `
+precision highp float;
+varying vec2 vUv;
+varying float vGust;
+uniform sampler2D uTreeTex;
+uniform vec3 uSkyAmb;
+uniform vec3 uSunDirect;
+uniform float uDirWeight;
+uniform float uWireframe;
+
+void main() {
+  if (uWireframe > 0.5) {
+    gl_FragColor = vec4(0.35, 0.95, 0.72, 0.65);
+    return;
+  }
+  vec4 t = texture2D(uTreeTex, vUv);
+  if (t.a < 0.02) discard;
+  // Subtle crown-height illumination matching 24h daylight/dusk/night + gentle sunlit leaf shimmer on gust peak!
+  float crownLit = mix(0.88, 1.04, 1.0 - vUv.y);
+  float isLeaf = smoothstep(0.05, 0.14, t.g - t.b);
+  float leafShimmer = isLeaf * (vGust - 0.35) * 0.075 * (0.35 + 0.65 * uDirWeight);
+  vec3 col = t.rgb * (uSkyAmb + uSunDirect * crownLit) + t.rgb * vec3(1.06, 1.08, 0.76) * leafShimmer;
+  gl_FragColor = vec4(col, t.a);
+}`;
+
+function mkProg(vsSrc, fsSrc) {
+  const mk = (type, src) => {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  };
+  const p = gl.createProgram();
+  gl.attachShader(p, mk(gl.VERTEX_SHADER, vsSrc));
+  gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fsSrc));
+  gl.linkProgram(p);
+  return p;
+}
+
+const bgProg = mkProg(BG_VS, BG_FS);
+const treeProg = mkProg(TREE_VS, TREE_FS);
+
+// Fullscreen quad for background
+const quadBuf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+
+// 24x32 tessellated grid for Vanillaware birch mesh!
+const NX = 24, NY = 32;
+const verts = [], idxs = [], wireIdxs = [];
+for (let j = 0; j <= NY; j++) {
+  for (let i = 0; i <= NX; i++) {
+    verts.push(i / NX, j / NY);
+  }
+}
+for (let j = 0; j < NY; j++) {
+  for (let i = 0; i < NX; i++) {
+    const a = j * (NX + 1) + i, b = a + 1, c = a + (NX + 1), d = c + 1;
+    idxs.push(a, b, c, c, b, d);
+    wireIdxs.push(a, b, a, c);
+  }
+}
+const treeVbo = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, treeVbo);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+const treeIbo = gl.createBuffer();
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, treeIbo);
+gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idxs), gl.STATIC_DRAW);
+const wireIbo = gl.createBuffer();
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, wireIbo);
+gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(wireIdxs), gl.STATIC_DRAW);
+
+// Same 24h lighting curve as valley.html
+const KEYS = [
+  [0.0,  [0.14,0.18,0.29], [0.00,0.00,0.00], 0.00, 0.00, 1.00],
+  [5.75, [0.36,0.34,0.44], [0.32,0.18,0.11], 0.38, 0.42, 0.42],
+  [7.5,  [0.42,0.44,0.48], [0.68,0.58,0.46], 0.84, 0.80, 0.00],
+  [10.0, [0.40,0.46,0.54], [0.76,0.74,0.68], 0.96, 0.88, 0.00],
+  [12.5, [0.38,0.45,0.54], [0.78,0.78,0.74], 1.00, 0.92, 0.00],
+  [15.0, [0.40,0.46,0.54], [0.76,0.73,0.65], 0.96, 0.88, 0.00],
+  [17.5, [0.43,0.40,0.44], [0.72,0.48,0.30], 0.82, 0.80, 0.04],
+  [18.5, [0.34,0.30,0.42], [0.36,0.18,0.12], 0.40, 0.44, 0.45],
+  [19.25,[0.20,0.24,0.38], [0.00,0.00,0.00], 0.00, 0.00, 0.88],
+  [24.0, [0.14,0.18,0.29], [0.00,0.00,0.00], 0.00, 0.00, 1.00],
+];
+function lerp(a,b,t){return a+(b-a)*t;}
+function evalLight(h) {
+  let k0 = KEYS[0], k1 = KEYS[KEYS.length-1];
+  for (let i = 0; i < KEYS.length-1; i++) if (h >= KEYS[i][0] && h <= KEYS[i+1][0]) { k0 = KEYS[i]; k1 = KEYS[i+1]; break; }
+  const t = (h - k0[0]) / Math.max(0.0001, k1[0] - k0[0]);
+  const s = t * t * (3 - 2 * t);
+  const skyAmb = [0,1,2].map(i => lerp(k0[1][i], k1[1][i], s));
+  const sunDirect = [0,1,2].map(i => lerp(k0[2][i], k1[2][i], s));
+  const dirW = lerp(k0[3], k1[3], s), shStr = lerp(k0[4], k1[4], s), night = lerp(k0[5], k1[5], s);
+  const dayT = Math.max(0, Math.min(1, (h - 5.75) / 13.5));
+  const az = Math.PI * (1.0 - dayT);
+  const el = Math.max(0.10, Math.sin(dayT * Math.PI) * 0.92);
+  const cEl = Math.cos(el);
+  const L = [Math.cos(az)*cEl, -Math.sin(az)*cEl*0.42 - 0.16, Math.sin(el)];
+  const len = Math.hypot(L[0], L[1], L[2]);
+  return { skyAmb, sunDirect, dirW, shStr, night, L: [L[0]/len, L[1]/len, L[2]/len] };
+}
+
+let windAmp = 7.5, hour = 15.5, meshOn = true, wireOn = false;
+const qs = new URLSearchParams(location.search);
+if (qs.has("h")) hour = parseFloat(qs.get("h"));
+if (qs.has("amp")) windAmp = parseFloat(qs.get("amp"));
+
+document.getElementById("ampSlider").oninput = e => { windAmp = parseFloat(e.target.value); document.getElementById("ampVal").textContent = windAmp.toFixed(1) + " px"; };
+document.getElementById("hrSlider").oninput = e => { hour = parseFloat(e.target.value); updateHrLabel(); };
+function setHr(h) { hour = h; document.getElementById("hrSlider").value = h; updateHrLabel(); }
+function updateHrLabel() { const m = Math.round(hour*60); document.getElementById("hrVal").textContent = `${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`; }
+function toggleMesh() { meshOn = !meshOn; const b = document.getElementById("meshBtn"); b.classList.toggle("active", meshOn); b.textContent = meshOn ? "🌿 网格弯曲：开" : "🌿 网格弯曲：关（静止）"; }
+function toggleWire() { wireOn = !wireOn; document.getElementById("wireBtn").classList.toggle("active", wireOn); }
+updateHrLabel();
+
+const tex = {};
+let loaded = 0;
+function loadT(key, src) {
+  const img = new Image();
+  img.onload = () => {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    tex[key] = t;
+    if (++loaded === 4) requestAnimationFrame(render);
+  };
+  img.src = src;
+}
+loadT("bg", "./route_b/ne_bg_nobirch.jpg?v=1");
+loadT("ctrl", "./em_v2_ne_ctrl_rgb.png?v=47");
+loadT("tip", "./em_v2_ne_tip_mask.png?v=50");
+loadT("tree", "./route_b/ne_birches_fg.png?v=1");
+
+// Exact normalized UV rect of extracted birch crop (x=336..840, y=68+120..844+120 on 1536x2048 Retina NE!)
+const TREE_RECT = [336/1536, 188/2048, 504/1536, 776/2048];
+
+function render(now) {
+  const tSec = now / 1000;
+  const p = evalLight(hour);
+  gl.viewport(0, 0, W, H);
+  gl.disable(gl.BLEND);
+
+  // Pass 1: Birch-free NE backplate with full 24h sun/shadow/dapple/flower-tip shader
+  gl.useProgram(bgProg);
+  gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+  const aPos = gl.getAttribLocation(bgProg, "aPos");
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.bg); gl.uniform1i(gl.getUniformLocation(bgProg, "uAlbedo"), 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex.ctrl); gl.uniform1i(gl.getUniformLocation(bgProg, "uCtrl"), 1);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tex.tip); gl.uniform1i(gl.getUniformLocation(bgProg, "uTipMask"), 2);
+  gl.uniform2f(gl.getUniformLocation(bgProg, "uTexSize"), W, H);
+  gl.uniform3fv(gl.getUniformLocation(bgProg, "uLightDir"), p.L);
+  gl.uniform3fv(gl.getUniformLocation(bgProg, "uSkyAmb"), p.skyAmb);
+  gl.uniform3fv(gl.getUniformLocation(bgProg, "uSunDirect"), p.sunDirect);
+  gl.uniform1f(gl.getUniformLocation(bgProg, "uDirWeight"), p.dirW);
+  gl.uniform1f(gl.getUniformLocation(bgProg, "uShStr"), p.shStr);
+  gl.uniform1f(gl.getUniformLocation(bgProg, "uNightAmt"), p.night);
+  gl.uniform1f(gl.getUniformLocation(bgProg, "uTime"), tSec);
+  gl.uniform1f(gl.getUniformLocation(bgProg, "uWindScale"), meshOn ? windAmp : 0.0);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+  // Pass 2: Vanillaware 24x32 Tessellated 2D Mesh Silver Birches (non-linear vertex bend, ZERO white halo, ZERO jelly!)
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.useProgram(treeProg);
+  gl.bindBuffer(gl.ARRAY_BUFFER, treeVbo);
+  const aGrid = gl.getAttribLocation(treeProg, "aGrid");
+  gl.enableVertexAttribArray(aGrid);
+  gl.vertexAttribPointer(aGrid, 2, gl.FLOAT, false, 0, 0);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.tree); gl.uniform1i(gl.getUniformLocation(treeProg, "uTreeTex"), 0);
+  gl.uniform4fv(gl.getUniformLocation(treeProg, "uRectUv"), TREE_RECT);
+  gl.uniform2f(gl.getUniformLocation(treeProg, "uTexSize"), W, H);
+  gl.uniform1f(gl.getUniformLocation(treeProg, "uTime"), tSec);
+  gl.uniform1f(gl.getUniformLocation(treeProg, "uWindAmpPx"), meshOn ? windAmp : 0.0);
+  gl.uniform3fv(gl.getUniformLocation(treeProg, "uSkyAmb"), p.skyAmb);
+  gl.uniform3fv(gl.getUniformLocation(treeProg, "uSunDirect"), p.sunDirect);
+  gl.uniform1f(gl.getUniformLocation(treeProg, "uDirWeight"), p.dirW);
+  gl.uniform1f(gl.getUniformLocation(treeProg, "uWireframe"), 0.0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, treeIbo);
+  gl.drawElements(gl.TRIANGLES, idxs.length, gl.UNSIGNED_SHORT, 0);
+
+  if (wireOn) {
+    gl.uniform1f(gl.getUniformLocation(treeProg, "uWireframe"), 1.0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, wireIbo);
+    gl.drawElements(gl.LINES, wireIdxs.length, gl.UNSIGNED_SHORT, 0);
+  }
+  requestAnimationFrame(render);
+}
+</script>
+</body>
+</html>
