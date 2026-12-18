@@ -269,7 +269,7 @@
       </div>
 
       <div class="note">
-        <b>EM-V2-SW 苔藓石拱桥驿 · v2.0 首块单屏样板</b>：直接接入原版 <code>hero_v2_demo_vfx.js</code> 引擎与 148 帧重打磨资产——<b>S01 十字迅斩</b>（双段升斩+交叉刃）、<b>S02 真空裂风波</b>（蓄发+贴地竖波）、<b>S03 苍风旋进斩</b>（前后 <code>splitY</code> 环绕主角）、<b>S04 秋沙连刺雨</b>（6 帧活塞深弓步 <code>flurry_v32</code> + 6 道接力刺芒 + 钢青残影）、<b>S05 天翔连环破</b>（离地腾跃+90°竖轮+俯冲爆+三档手绘地尘），并与路线 B 昼夜光影、实时脚影及夜间技能闪光同步。
+        <b>EM-V2-01 翡翠溪谷 · 四区连通生态实机（v4.3）</b>：四块 Retina 底图（<code>NW / NE / SW / SE</code>）无缝连通，接入统一 24h 太阳光影、<b>草坪风浪与野花/灌木/树冠随风摆动</b>、<b>NW 3/4 透视旋转木水车与双层落瀑水雾</b>、<b>NE 星碑夜光星尘</b>、<b>SE 古井水面微澜</b>、飘浮花瓣/彩蝶/营火火星，以及 <code>SW</code> Stage D 三态事件位与 5 套重打磨技能实机。
       </div>
     </div>
   </div>
@@ -381,30 +381,61 @@ void main() {
       alb = mix(alb0, texture2D(uAlbedo, uvC).rgb, canopyW * smoothstep(0.08, 0.35, folC));
     }
 
-    // 2) Vivid Meadow Grass & Wildflower Breeze (warm sunlit spring grass fully responsive; roads/stones/bridges/wagons 0.00px!)
+    // 2) Vivid Meadow Grass, Nodding Wildflowers & Low Bush Breeze (roads/stones/bridges/buildings/wagons 0.00px!)
     float isFlatGround = smoothstep(DATUM - 0.015, DATUM - 0.002, h0) * (1.0 - smoothstep(DATUM + 0.015, DATUM + 0.036, h0));
-    // Warm spring yellow-green grass has strong (g - b > 0.14) and NOT sandy-ochre road (r - g < 0.075)
-    float isMeadowCol  = smoothstep(0.11, 0.20, alb0.g - alb0.b) * (1.0 - smoothstep(0.035, 0.105, alb0.r - alb0.g));
-    // Also include tiny white/yellow wildflowers sitting inside meadow grass (high lum surrounded by green)
-    float hNbMax = max(max(sampleH(vUv + vec2(3.5, 0.0)*px2uv), sampleH(vUv - vec2(3.5, 0.0)*px2uv)),
-                       max(sampleH(vUv + vec2(0.0, 3.5)*px2uv), sampleH(vUv - vec2(0.0, 3.5)*px2uv)));
-    float hNbMin = min(min(sampleH(vUv + vec2(3.5, 0.0)*px2uv), sampleH(vUv - vec2(3.5, 0.0)*px2uv)),
-                       min(sampleH(vUv + vec2(0.0, 3.5)*px2uv), sampleH(vUv - vec2(0.0, 3.5)*px2uv)));
+    float isMeadowCol  = smoothstep(0.10, 0.19, alb0.g - alb0.b) * (1.0 - smoothstep(0.035, 0.105, alb0.r - alb0.g));
+    // Also detect small white/yellow wildflowers sitting inside open meadow grass so daisies/buttercups nod with the grass!
+    float lum0 = dot(alb0, vec3(0.299, 0.587, 0.114));
+    float isFlowerHue = smoothstep(0.56, 0.76, lum0) * (1.0 - smoothstep(0.08, 0.16, alb0.r - alb0.g));
+    float nGreen = 0.0;
+    if (isFlatGround > 0.05 && isFlowerHue > 0.05 && isMeadowCol < 0.85) {
+      vec3 cL = texture2D(uAlbedo, vUv + vec2(-6.0, 0.0) * px2uv).rgb;
+      vec3 cR = texture2D(uAlbedo, vUv + vec2( 6.0, 0.0) * px2uv).rgb;
+      vec3 cU = texture2D(uAlbedo, vUv + vec2(0.0, -6.0) * px2uv).rgb;
+      vec3 cD = texture2D(uAlbedo, vUv + vec2(0.0,  6.0) * px2uv).rgb;
+      float gL = smoothstep(0.11, 0.20, cL.g - cL.b) * (1.0 - smoothstep(0.035, 0.10, cL.r - cL.g));
+      float gR = smoothstep(0.11, 0.20, cR.g - cR.b) * (1.0 - smoothstep(0.035, 0.10, cR.r - cR.g));
+      float gU = smoothstep(0.11, 0.20, cU.g - cU.b) * (1.0 - smoothstep(0.035, 0.10, cU.r - cU.g));
+      float gD = smoothstep(0.11, 0.20, cD.g - cD.b) * (1.0 - smoothstep(0.035, 0.10, cD.r - cD.g));
+      nGreen = smoothstep(0.52, 0.80, 0.25 * (gL + gR + gU + gD));
+    }
+    float meadowOrFlower = max(isMeadowCol, isFlowerHue * nGreen);
+    float hNbMax = max(max(sampleH(vUv + vec2(4.0, 0.0)*px2uv), sampleH(vUv - vec2(4.0, 0.0)*px2uv)),
+                       max(sampleH(vUv + vec2(0.0, 4.0)*px2uv), sampleH(vUv - vec2(0.0, 4.0)*px2uv)));
+    float hNbMin = min(min(sampleH(vUv + vec2(4.0, 0.0)*px2uv), sampleH(vUv - vec2(4.0, 0.0)*px2uv)),
+                       min(sampleH(vUv + vec2(0.0, 4.0)*px2uv), sampleH(vUv - vec2(0.0, 4.0)*px2uv)));
     float safeFlat = (1.0 - smoothstep(DATUM + 0.025, DATUM + 0.055, hNbMax)) * smoothstep(DATUM - 0.028, DATUM - 0.008, hNbMin);
-    float grassW = isFlatGround * isMeadowCol * safeFlat * (1.0 - canopyW);
+    float grassW = isFlatGround * meadowOrFlower * safeFlat * (1.0 - canopyW);
     if (grassW > 0.01) {
-      // Multi-frequency grass tuft & wildflower sway (~3.2 texels = clearly visible Studio Ghibli grass ripple!)
-      float blade1 = sin(vUv.x * 68.0 + vUv.y * 46.0 - uTime * 3.8);
-      float blade2 = cos(vUv.x * 34.0 - vUv.y * 58.0 + uTime * 2.5);
-      float swayF = blade1 * 0.62 + blade2 * 0.38;
-      vec2 gOffPx = vec2((1.15 * gust + 2.15 * swayF * gust), (0.35 * gust + 0.75 * swayF * gust)) * grassW;
+      // Sweeping diagonal Ghibli wind-wave bands + lively grass tuft & wildflower bend (~4.6 texels during gust!)
+      float gustBand = 0.5 + 0.5 * sin(vUv.x * 8.2 + vUv.y * 5.2 - uTime * 2.15 + sin(vUv.y * 6.5 - uTime * 0.85) * 0.8);
+      float gustSurge = pow(gustBand, 1.35);
+      float blade1 = sin(vUv.x * 74.0 + vUv.y * 42.0 - uTime * 4.4);
+      float blade2 = cos(vUv.x * 38.0 - vUv.y * 64.0 + uTime * 2.9);
+      float swayF = blade1 * 0.60 + blade2 * 0.40;
+      vec2 gOffPx = vec2((2.10 * gustSurge + 2.75 * swayF * (0.45 + 0.55 * gustSurge)),
+                         (0.65 * gustSurge + 1.05 * swayF * (0.45 + 0.55 * gustSurge))) * grassW;
       vec2 uvG = vUv + gOffPx * px2uv;
       vec3 albG = texture2D(uAlbedo, uvG).rgb;
-      float targetGreen = smoothstep(0.08, 0.17, albG.g - albG.b) * (1.0 - smoothstep(0.05, 0.12, albG.r - albG.g));
-      alb = mix(alb, albG, grassW * targetGreen * 0.92);
-      // Clearly readable traveling sunlit grass wind-wave crest (+11%) and subtle trough (-4.5%)!
-      float waveCrest = (gust - 0.52) * 0.15 + swayF * 0.035 * gust;
-      windSheen = grassW * waveCrest * (0.35 + 0.65 * uDirWeight);
+      float targetM = smoothstep(0.08, 0.16, albG.g - albG.b) * (1.0 - smoothstep(0.05, 0.12, albG.r - albG.g));
+      float targetF = smoothstep(0.55, 0.74, dot(albG, vec3(0.299, 0.587, 0.114))) * (1.0 - smoothstep(0.08, 0.16, albG.r - albG.g));
+      alb = mix(alb, albG, grassW * max(targetM, targetF * nGreen) * 0.94);
+      // Organic blade-textured sunlit wind-wave sheen (+18% warm sunlit wave crest, -6.5% bent trough!)
+      float bladeTex = 0.72 + 0.28 * sin(vUv.x * 165.0 + vUv.y * 58.0 - uTime * 4.8 + blade2 * 1.4);
+      float waveCrest = (gustSurge - 0.42) * 0.24 * bladeTex + swayF * 0.042 * (0.4 + 0.6 * gustSurge);
+      windSheen = grassW * waveCrest * (0.48 + 0.52 * uDirWeight);
+    }
+
+    // 2b) Low Roadside & Riverbank Bushes Gentle Leaf Rustle (height 0.24..0.52, pure lush green foliage)
+    float isBushH = smoothstep(DATUM + 0.020, DATUM + 0.050, h0) * (1.0 - smoothstep(0.46, 0.56, h0));
+    float isBushCol = smoothstep(0.085, 0.16, alb0.g - alb0.b) * (1.0 - smoothstep(0.005, 0.06, alb0.r - alb0.g));
+    float bushW = isBushH * isBushCol * (1.0 - canopyW) * (1.0 - grassW);
+    if (bushW > 0.02) {
+      float bSw = sin(uTime * 2.5 + vUv.x * 22.0 + vUv.y * 18.0);
+      vec2 uvB = vUv + vec2(bSw * 1.9 * (0.5 + 0.5 * gust), cos(uTime * 1.9 + vUv.x * 16.0) * 0.7) * bushW * px2uv;
+      vec3 albB = texture2D(uAlbedo, uvB).rgb;
+      float tgtB = smoothstep(0.07, 0.15, albB.g - albB.b) * (1.0 - smoothstep(0.01, 0.07, albB.r - albB.g));
+      alb = mix(alb, albB, bushW * tgtB * 0.85);
     }
 
     // 3) Shallow Brook Flow + NW Dual Stepped Waterfalls Cascading Downward!
@@ -485,10 +516,17 @@ void main() {
       runeGlow = stG * clamp((uNightAmt - 0.22) / 0.78, 0.0, 1.0) * pulse * 0.62;
     }
 
-    // 6) SE Village Well Subtle Water Surface Ripple Shimmer
+    // 6) SE Village Well Water Surface Ripple Shimmer + Hanging Rope Gentle Sway
     if (uZoneId == 3) {
       float wellW = radialGlow(vUv, vec2(0.656, 0.226), 16.0, 2.0) * (1.0 - smoothstep(0.26, 0.45, dot(alb0, vec3(0.3, 0.59, 0.11))));
-      waterSpark += wellW * (0.5 + 0.5 * sin(uTime * 3.2 + vUv.x * 110.0)) * 0.09 * (0.3 + 0.7 * uDirWeight);
+      waterSpark += wellW * (0.5 + 0.5 * sin(uTime * 3.2 + vUv.x * 110.0)) * 0.11 * (0.3 + 0.7 * uDirWeight);
+      // Hanging rope inside well opening gently sways in breeze
+      float inRope = smoothstep(0.642, 0.648, vUv.x) * (1.0 - smoothstep(0.666, 0.672, vUv.x))
+                   * smoothstep(0.180, 0.188, vUv.y) * (1.0 - smoothstep(0.228, 0.236, vUv.y));
+      if (inRope > 0.02) {
+        float pend = sin(uTime * 2.1) * 1.15 * clamp((vUv.y - 0.180) / 0.048, 0.0, 1.0);
+        alb = mix(alb, texture2D(uAlbedo, vUv + vec2(pend, 0.0) * px2uv).rgb, inRope * 0.9);
+      }
     }
 
     // 7) Soft Drifting Daytime Cloud Veil
@@ -590,7 +628,8 @@ void main() {
 
   float shadowVis = 1.0 - clamp(shadow * uShStr, 0.0, 1.0);
   vec3 directTerm = uSunDirect * surfShade * shadowVis;
-  vec3 col = alb * (uSkyAmb + directTerm * cloudDim) * contactAO + alb * (windSheen * mix(0.28, 1.0, shadowVis)) + vec3(0.86, 0.96, 1.0) * (waterSpark * mix(0.25, 1.0, shadowVis)) + vec3(0.75, 0.88, 1.0) * runeGlow;
+  vec3 sheenTint = vec3(1.06, 1.08, 0.76);
+  vec3 col = alb * (uSkyAmb + directTerm * cloudDim) * contactAO + alb * sheenTint * (windSheen * mix(0.38, 1.0, shadowVis)) + vec3(0.86, 0.96, 1.0) * (waterSpark * mix(0.25, 1.0, shadowVis)) + vec3(0.75, 0.88, 1.0) * runeGlow;
 
   // Subtle animated sunlit stream sky-glint shimmer on shallow water (prevents flat dead grey stream at dusk!)
   if (onWater > 0.05) {
@@ -1355,12 +1394,34 @@ function renderAmbientLife(p, tSec) {
       fxCtx.beginPath(); fxCtx.arc(mx, my, 1.6, 0, Math.PI * 2); fxCtx.fill();
     }
   }
+
+  // 6) Delicate Ghibli Breeze Wisps (ultra-soft translucent curved ribbons gliding WNW -> ESE)
+  if (dayAmt > 0.12) {
+    for (let i = 0; i < 3; i++) {
+      const cycle = (tSec * 0.24 + i * 0.337) % 1.0;
+      const wx = (-0.12 + cycle * 1.24) * W;
+      const wy = (0.18 + i * 0.28 + Math.sin(cycle * Math.PI * 2 + i * 1.7) * 0.04) * H;
+      const alpha = Math.sin(cycle * Math.PI) * 0.19 * (0.35 + 0.65 * dayAmt);
+      fxCtx.strokeStyle = `rgba(255, 255, 238, ${alpha.toFixed(3)})`;
+      fxCtx.lineWidth = 1.6;
+      fxCtx.lineCap = "round";
+      fxCtx.beginPath();
+      fxCtx.moveTo(wx - 44, wy - 12);
+      fxCtx.quadraticCurveTo(wx, wy + Math.sin(tSec * 2.2 + i) * 7 - 2, wx + 46, wy + 13);
+      fxCtx.stroke();
+    }
+  }
   fxCtx.restore();
 }
 
 function renderCombatOverlay(p, tSec) {
   fctx.clearRect(0, 0, W, H);
-  if (!combatOn || viewMode !== 0) return;
+  if (viewMode !== 0) return;
+
+  // 0. Living World Ambient FX (Waterfall mist, waterwheel spray, drifting petals, butterflies, breeze wisps, embers, star motes)
+  drawLivingEnvFX(fctx, p, tSec);
+
+  if (!combatOn) return;
 
   // 1. VFX Ground Layer (cracks, dust rings, ground decals!)
   vfx.drawGroundLayer(fctx);
