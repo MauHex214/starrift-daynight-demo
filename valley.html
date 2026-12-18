@@ -269,7 +269,7 @@
       </div>
 
       <div class="note">
-        <b>EM-V2-01 翡翠溪谷 · 四区连通生态实机（v4.3）</b>：四块 Retina 底图（<code>NW / NE / SW / SE</code>）无缝连通，接入统一 24h 太阳光影、<b>草坪风浪与野花/灌木/树冠随风摆动</b>、<b>NW 3/4 透视旋转木水车与双层落瀑水雾</b>、<b>NE 星碑夜光星尘</b>、<b>SE 古井水面微澜</b>、飘浮花瓣/彩蝶/营火火星，以及 <code>SW</code> Stage D 三态事件位与 5 套重打磨技能实机。
+        <b>EM-V2-01 翡翠溪谷 · 四区零果冻活生态实机（v4.4）</b>：底图地形 <b>0 px 零拉伸</b>（彻底消除果冻感）；草地改由<b>“固定根部、仅草尖随风弯曲”的手绘水彩独立草簇/野花层</b>（同步 24h 光照着色）叠加柔和光影风浪驱动；瀑布与溪流改用<b>单向下流亮纹+水雾</b>；NW 水车暂保持静止，待确认拆件方案。
       </div>
     </div>
   </div>
@@ -355,7 +355,11 @@ void main() {
   if (uMode == 1) { gl_FragColor = vec4(alb0, 1.0); return; }
   if (uMode == 2) { gl_FragColor = vec4(ctrl0, 1.0); return; }
 
-  // === Living Environment Motion v4.3: Vivid Grass Waves, Canopy Sway, Spinning Waterwheel, Waterfalls, Rune Shimmer ===
+  // === Living Environment Motion v4.4 (ZERO-JELLY ARCHITECTURE):
+  //     - Ground terrain stays 100.0% RIGID (0.00px UV warp -> zero rubber-sheet jelly!)
+  //     - Meadow wind waves are pure sunlit/shaded light-waves + rooted hand-painted grass tufts on fx2d!
+  //     - Waterfalls & stream use continuous ONE-WAY downstream foam/glint ribbons (zero oscillating sine wobble!)
+  //     - Waterwheel shader hack REMOVED (will be replaced by true rigid sprite or alternate landmark per user call)
   vec3 alb = alb0;
   float windSheen = 0.0;
   float waterSpark = 0.0;
@@ -364,149 +368,69 @@ void main() {
 
   if (uWindOn > 0.5) {
     vec2 px2uv = 1.0 / uTexSize;
-    // Sweeping valley wind gust wave (WNW -> ESE, clearly readable cadence)
-    float gustPhase = vUv.x * 6.5 + vUv.y * 3.8 - uTime * 1.65;
-    float gustWave = 0.5 + 0.5 * sin(gustPhase + sin(vUv.y * 5.0 - uTime * 0.7) * 0.65);
-    float gust = 0.25 + 0.75 * pow(gustWave, 1.55);
+    // Calm sweeping valley breeze wave (WNW -> ESE, pure lighting modulation — ZERO ground pixel warping!)
+    float gustPhase = vUv.x * 6.0 + vUv.y * 3.6 - uTime * 1.45;
+    float gustWave = 0.5 + 0.5 * sin(gustPhase + sin(vUv.y * 4.5 - uTime * 0.55) * 0.55);
+    float gust = pow(gustWave, 1.45);
 
-    // 1) Tree Canopy Wind Sway (driven strictly by G canopy mask; trunks/buildings stay 0.00px rock-solid)
-    float canopyW = smoothstep(0.12, 0.72, fol0);
-    if (canopyW > 0.01) {
-      float tSw1 = sin(uTime * 1.75 + vUv.y * 10.5 + vUv.x * 6.5);
-      float tSw2 = cos(uTime * 2.70 - vUv.x * 15.0 + vUv.y * 12.0);
-      vec2 cOffPx = vec2((tSw1 * 2.25 + tSw2 * 0.85) * (0.55 + 0.55 * gust),
-                         (tSw2 * 0.75 + sin(uTime * 1.3 + vUv.x * 7.5) * 0.45)) * canopyW;
+    // 1) Tree Canopy Micro-Rustle (subtle <=1.1px leaf breathing strictly inside G canopy mask; zero jelly!)
+    float canopyW = smoothstep(0.18, 0.78, fol0);
+    if (canopyW > 0.02) {
+      float tSw1 = sin(uTime * 1.55 + vUv.y * 9.0 + vUv.x * 5.5);
+      float tSw2 = cos(uTime * 2.35 - vUv.x * 13.0 + vUv.y * 10.0);
+      vec2 cOffPx = vec2((tSw1 * 0.85 + tSw2 * 0.35) * (0.55 + 0.45 * gust),
+                         (tSw2 * 0.30)) * canopyW;
       vec2 uvC = vUv + cOffPx * px2uv;
       float folC = sampleCtrl(uvC).g;
-      alb = mix(alb0, texture2D(uAlbedo, uvC).rgb, canopyW * smoothstep(0.08, 0.35, folC));
+      alb = mix(alb0, texture2D(uAlbedo, uvC).rgb, canopyW * smoothstep(0.12, 0.45, folC) * 0.85);
     }
 
-    // 2) Vivid Meadow Grass, Nodding Wildflowers & Low Bush Breeze (roads/stones/bridges/buildings/wagons 0.00px!)
+    // 2) Meadow Pure Light-Wave Breeze (0.00px UV distortion! Ground stays rock-solid; rooted grass tufts sway on fx2d!)
     float isFlatGround = smoothstep(DATUM - 0.015, DATUM - 0.002, h0) * (1.0 - smoothstep(DATUM + 0.015, DATUM + 0.036, h0));
     float isMeadowCol  = smoothstep(0.10, 0.19, alb0.g - alb0.b) * (1.0 - smoothstep(0.035, 0.105, alb0.r - alb0.g));
-    // Also detect small white/yellow wildflowers sitting inside open meadow grass so daisies/buttercups nod with the grass!
-    float lum0 = dot(alb0, vec3(0.299, 0.587, 0.114));
-    float isFlowerHue = smoothstep(0.56, 0.76, lum0) * (1.0 - smoothstep(0.08, 0.16, alb0.r - alb0.g));
-    float nGreen = 0.0;
-    if (isFlatGround > 0.05 && isFlowerHue > 0.05 && isMeadowCol < 0.85) {
-      vec3 cL = texture2D(uAlbedo, vUv + vec2(-6.0, 0.0) * px2uv).rgb;
-      vec3 cR = texture2D(uAlbedo, vUv + vec2( 6.0, 0.0) * px2uv).rgb;
-      vec3 cU = texture2D(uAlbedo, vUv + vec2(0.0, -6.0) * px2uv).rgb;
-      vec3 cD = texture2D(uAlbedo, vUv + vec2(0.0,  6.0) * px2uv).rgb;
-      float gL = smoothstep(0.11, 0.20, cL.g - cL.b) * (1.0 - smoothstep(0.035, 0.10, cL.r - cL.g));
-      float gR = smoothstep(0.11, 0.20, cR.g - cR.b) * (1.0 - smoothstep(0.035, 0.10, cR.r - cR.g));
-      float gU = smoothstep(0.11, 0.20, cU.g - cU.b) * (1.0 - smoothstep(0.035, 0.10, cU.r - cU.g));
-      float gD = smoothstep(0.11, 0.20, cD.g - cD.b) * (1.0 - smoothstep(0.035, 0.10, cD.r - cD.g));
-      nGreen = smoothstep(0.52, 0.80, 0.25 * (gL + gR + gU + gD));
-    }
-    float meadowOrFlower = max(isMeadowCol, isFlowerHue * nGreen);
-    float hNbMax = max(max(sampleH(vUv + vec2(4.0, 0.0)*px2uv), sampleH(vUv - vec2(4.0, 0.0)*px2uv)),
-                       max(sampleH(vUv + vec2(0.0, 4.0)*px2uv), sampleH(vUv - vec2(0.0, 4.0)*px2uv)));
-    float hNbMin = min(min(sampleH(vUv + vec2(4.0, 0.0)*px2uv), sampleH(vUv - vec2(4.0, 0.0)*px2uv)),
-                       min(sampleH(vUv + vec2(0.0, 4.0)*px2uv), sampleH(vUv - vec2(0.0, 4.0)*px2uv)));
-    float safeFlat = (1.0 - smoothstep(DATUM + 0.025, DATUM + 0.055, hNbMax)) * smoothstep(DATUM - 0.028, DATUM - 0.008, hNbMin);
-    float grassW = isFlatGround * meadowOrFlower * safeFlat * (1.0 - canopyW);
+    float grassW = isFlatGround * isMeadowCol * (1.0 - canopyW);
     if (grassW > 0.01) {
-      // Sweeping diagonal Ghibli wind-wave bands + lively grass tuft & wildflower bend (~4.6 texels during gust!)
-      float gustBand = 0.5 + 0.5 * sin(vUv.x * 8.2 + vUv.y * 5.2 - uTime * 2.15 + sin(vUv.y * 6.5 - uTime * 0.85) * 0.8);
-      float gustSurge = pow(gustBand, 1.35);
-      float blade1 = sin(vUv.x * 74.0 + vUv.y * 42.0 - uTime * 4.4);
-      float blade2 = cos(vUv.x * 38.0 - vUv.y * 64.0 + uTime * 2.9);
-      float swayF = blade1 * 0.60 + blade2 * 0.40;
-      vec2 gOffPx = vec2((2.10 * gustSurge + 2.75 * swayF * (0.45 + 0.55 * gustSurge)),
-                         (0.65 * gustSurge + 1.05 * swayF * (0.45 + 0.55 * gustSurge))) * grassW;
-      vec2 uvG = vUv + gOffPx * px2uv;
-      vec3 albG = texture2D(uAlbedo, uvG).rgb;
-      float targetM = smoothstep(0.08, 0.16, albG.g - albG.b) * (1.0 - smoothstep(0.05, 0.12, albG.r - albG.g));
-      float targetF = smoothstep(0.55, 0.74, dot(albG, vec3(0.299, 0.587, 0.114))) * (1.0 - smoothstep(0.08, 0.16, albG.r - albG.g));
-      alb = mix(alb, albG, grassW * max(targetM, targetF * nGreen) * 0.94);
-      // Organic blade-textured sunlit wind-wave sheen (+18% warm sunlit wave crest, -6.5% bent trough!)
-      float bladeTex = 0.72 + 0.28 * sin(vUv.x * 165.0 + vUv.y * 58.0 - uTime * 4.8 + blade2 * 1.4);
-      float waveCrest = (gustSurge - 0.42) * 0.24 * bladeTex + swayF * 0.042 * (0.4 + 0.6 * gustSurge);
-      windSheen = grassW * waveCrest * (0.48 + 0.52 * uDirWeight);
+      // Soft natural sunlit breeze band gliding smoothly over rigid meadow (zero rubber distortion!)
+      float waveCrest = (gust - 0.42) * 0.105;
+      windSheen = grassW * waveCrest * (0.40 + 0.60 * uDirWeight);
     }
 
-    // 2b) Low Roadside & Riverbank Bushes Gentle Leaf Rustle (height 0.24..0.52, pure lush green foliage)
-    float isBushH = smoothstep(DATUM + 0.020, DATUM + 0.050, h0) * (1.0 - smoothstep(0.46, 0.56, h0));
-    float isBushCol = smoothstep(0.085, 0.16, alb0.g - alb0.b) * (1.0 - smoothstep(0.005, 0.06, alb0.r - alb0.g));
-    float bushW = isBushH * isBushCol * (1.0 - canopyW) * (1.0 - grassW);
-    if (bushW > 0.02) {
-      float bSw = sin(uTime * 2.5 + vUv.x * 22.0 + vUv.y * 18.0);
-      vec2 uvB = vUv + vec2(bSw * 1.9 * (0.5 + 0.5 * gust), cos(uTime * 1.9 + vUv.x * 16.0) * 0.7) * bushW * px2uv;
-      vec3 albB = texture2D(uAlbedo, uvB).rgb;
-      float tgtB = smoothstep(0.07, 0.15, albB.g - albB.b) * (1.0 - smoothstep(0.01, 0.07, albB.r - albB.g));
-      alb = mix(alb, albB, bushW * tgtB * 0.85);
-    }
-
-    // 3) Shallow Brook Flow + NW Dual Stepped Waterfalls Cascading Downward!
+    // 3) Waterfall & Shallow Brook: ZERO sine-wave UV wiggling! Pure continuous ONE-WAY downstream foam & sparkle ribbons!
     float isRecessed = 1.0 - smoothstep(DATUM - 0.036, DATUM - 0.010, h0);
     float isAquaHue  = smoothstep(-0.01, 0.05, alb0.b - alb0.r) + smoothstep(0.70, 0.84, min(alb0.g, alb0.b));
-    // On NW (uZoneId == 0), also catch the two cascading waterfalls even where stepped higher than DATUM!
-    float inFall1 = (uZoneId == 0) ? (smoothstep(0.21, 0.24, vUv.x) * (1.0 - smoothstep(0.32, 0.35, vUv.x))
-                                    * smoothstep(0.15, 0.18, vUv.y) * (1.0 - smoothstep(0.30, 0.33, vUv.y))) : 0.0;
-    float inFall2 = (uZoneId == 0) ? (smoothstep(0.21, 0.24, vUv.x) * (1.0 - smoothstep(0.34, 0.37, vUv.x))
-                                    * smoothstep(0.45, 0.48, vUv.y) * (1.0 - smoothstep(0.55, 0.58, vUv.y))) : 0.0;
+    float inFall1 = (uZoneId == 0) ? (smoothstep(0.22, 0.25, vUv.x) * (1.0 - smoothstep(0.31, 0.34, vUv.x))
+                                    * smoothstep(0.16, 0.19, vUv.y) * (1.0 - smoothstep(0.29, 0.32, vUv.y))) : 0.0;
+    float inFall2 = (uZoneId == 0) ? (smoothstep(0.22, 0.25, vUv.x) * (1.0 - smoothstep(0.33, 0.36, vUv.x))
+                                    * smoothstep(0.46, 0.49, vUv.y) * (1.0 - smoothstep(0.54, 0.57, vUv.y))) : 0.0;
     float fallMask = clamp(inFall1 + inFall2, 0.0, 1.0) * clamp(isAquaHue, 0.0, 1.0);
     if (fallMask > 0.02) {
-      // Rapid downward cascading foam & ripple advection along waterfall sheet
-      float fRip = sin(vUv.y * 145.0 - uTime * 9.5 + sin(vUv.x * 95.0) * 1.4);
-      vec2 fOff = vec2(sin(vUv.y * 85.0 - uTime * 6.0) * 1.3, -2.2 - fRip * 2.2) * fallMask;
-      vec3 albF = texture2D(uAlbedo, vUv + fOff * px2uv).rgb;
-      float foamRibbon = pow(max(0.0, 0.5 + 0.5 * sin(vUv.y * 110.0 - uTime * 8.5 + sin(vUv.x * 130.0) * 2.2)), 3.2);
-      alb = mix(alb, albF, fallMask * 0.85);
-      waterSpark += fallMask * foamRibbon * 0.16 * (0.35 + 0.65 * uDirWeight);
+      // Continuous one-way downward water streaks (fract-advected -> always falls DOWN, never wiggles back!)
+      float xStr1 = 0.5 + 0.5 * sin(vUv.x * 230.0);
+      float xStr2 = 0.5 + 0.5 * sin(vUv.x * 390.0 + 1.9);
+      float flow1 = fract(vUv.y * 14.0 - uTime * 1.45 + xStr1 * 0.35);
+      float flow2 = fract(vUv.y * 22.0 - uTime * 2.15 + xStr2 * 0.55);
+      float rib1 = smoothstep(0.15, 0.45, flow1) * (1.0 - smoothstep(0.45, 0.78, flow1)) * (0.45 + 0.55 * xStr1);
+      float rib2 = smoothstep(0.25, 0.55, flow2) * (1.0 - smoothstep(0.55, 0.85, flow2)) * (0.35 + 0.65 * xStr2);
+      waterSpark += fallMask * (rib1 * 0.13 + rib2 * 0.10) * (0.38 + 0.62 * uDirWeight);
     }
 
     float waterW = isRecessed * clamp(isAquaHue, 0.0, 1.0) * (1.0 - canopyW) * (1.0 - fallMask);
     if (waterW > 0.01) {
-      float w1 = sin(vUv.y * 120.0 + vUv.x * 48.0 - uTime * 3.4);
-      float w2 = cos(vUv.y * 80.0 - vUv.x * 92.0 - uTime * 2.5);
-      vec2 wOffPx = vec2(w1 * 1.65 + w2 * 0.85, (w2 * 1.15 - 0.65)) * waterW;
-      vec2 uvW = vUv + wOffPx * px2uv;
-      float hW = sampleH(uvW);
-      float safeW = 1.0 - smoothstep(DATUM - 0.024, DATUM - 0.006, hW);
-      alb = mix(alb, texture2D(uAlbedo, uvW).rgb, waterW * safeW * 0.88);
-      float sp = pow(max(0.0, 0.5 + 0.5 * sin(vUv.y * 155.0 - uTime * 4.2 + sin(vUv.x * 75.0) * 2.0)), 4.2);
-      waterSpark += waterW * sp * 0.12 * uDirWeight;
+      // Continuous one-way downstream organic sparkle ripples (noise-broken, zero uniform stripes, 0.00px bank distortion!)
+      float streamCoord = (uZoneId == 0) ? (vUv.y * 18.0 + vUv.x * 6.0) : (vUv.y * 15.0 - vUv.x * 5.0);
+      float breakN = 0.5 + 0.5 * sin(vUv.x * 115.0 - vUv.y * 72.0 + sin(vUv.y * 45.0) * 1.8);
+      float f1 = fract(streamCoord - uTime * 0.52 + sin(vUv.x * 62.0 + vUv.y * 30.0) * 0.35);
+      float f2 = fract(streamCoord * 1.75 - uTime * 0.82 + cos(vUv.x * 95.0 - vUv.y * 44.0) * 0.28);
+      float crest1 = smoothstep(0.32, 0.50, f1) * (1.0 - smoothstep(0.50, 0.68, f1)) * (0.35 + 0.65 * breakN);
+      float crest2 = smoothstep(0.38, 0.52, f2) * (1.0 - smoothstep(0.52, 0.66, f2)) * (0.35 + 0.65 * (1.0 - breakN));
+      waterSpark += waterW * (crest1 * 0.075 + crest2 * 0.065) * (0.30 + 0.70 * uDirWeight);
     }
 
-    // 4) NW True 3/4 Oblique Rotating Wooden Waterwheel (8-fold symmetric spoke/paddle advection behind stationary stone pier!)
+    // 4) NW Waterwheel Splash Foam (keep gentle waterfall/stream base foam; weird polar-folding wheel shader REMOVED!)
     if (uZoneId == 0) {
-      vec2 wc = vec2(0.440, 0.506);
-      vec2 d = vUv - wc;
-      // Rotate into wheel's subtle oblique tilt (~-13 deg) and normalize by oblique semi-axes (rx=0.088, ry=0.086)
-      float ca = 0.974, sa = -0.225;
-      vec2 dl = vec2(d.x * ca - d.y * sa, d.x * sa + d.y * ca);
-      vec2 p = vec2(dl.x / 0.087, dl.y / 0.086);
-      float rad = length(p);
-      // Exclude foreground stone axle pier (lower-left front of hub: u in [0.355..0.462], v in [0.502..0.608])
-      float inPierBox = smoothstep(0.355, 0.372, vUv.x) * (1.0 - smoothstep(0.446, 0.464, vUv.x))
-                      * smoothstep(0.504, 0.520, vUv.y) * (1.0 - smoothstep(0.596, 0.612, vUv.y));
-      // Stone pier is pale neutral stone (low chroma r-b), whereas wooden wheel is warm chestnut brown (r-b > 0.12)
-      float isStonePier = inPierBox * (1.0 - smoothstep(0.11, 0.21, alb0.r - alb0.b));
-      // Restrict spin strictly to inner spokes & outer paddles (0.14 < rad < 0.97) on wooden/dark-wheel pixels
-      float wheelRing = smoothstep(0.14, 0.22, rad) * (1.0 - smoothstep(0.92, 0.99, rad));
-      float isWheelMat = smoothstep(0.05, 0.14, alb0.r - alb0.b) + (1.0 - smoothstep(0.20, 0.36, dot(alb0, vec3(0.3, 0.59, 0.11))));
-      float wheelW = wheelRing * (1.0 - isStonePier) * clamp(isWheelMat, 0.0, 1.0);
-      if (wheelW > 0.02) {
-        // 8-fold symmetry: fold rotated angle cleanly into the pristine unobstructed upper-right wooden sector [-0.72, +0.065] rad!
-        float ang = atan(p.y, p.x);
-        float sec = 0.78539816; // 2*PI / 8 (45 deg per spoke/paddle!)
-        float rotAng = ang - uTime * 0.95; // Steady forward downstream spin!
-        float folded = mod(rotAng, sec) - 0.62; // Samples purely from pristine unobstructed upper-right wheel sector!
-        vec2 pSample = vec2(cos(folded), sin(folded)) * rad;
-        vec2 dlS = vec2(pSample.x * 0.087, pSample.y * 0.086);
-        vec2 uvWheel = wc + vec2(dlS.x * ca + dlS.y * sa, -dlS.x * sa + dlS.y * ca);
-        vec3 albWheel = texture2D(uAlbedo, uvWheel).rgb;
-        // Preserve natural outer-side shading so 3D oblique depth stays grounded while spokes & paddles revolve!
-        float origLum = max(0.08, dot(alb0, vec3(0.299, 0.587, 0.114)));
-        float sampLum = max(0.08, dot(albWheel, vec3(0.299, 0.587, 0.114)));
-        vec3 shadedWheel = albWheel * mix(1.0, clamp(origLum / sampLum, 0.78, 1.25), 0.38);
-        alb = mix(alb, shadedWheel, wheelW * 0.92);
-      }
-      // Churning white foam shimmer right where bottom paddles dip into the stream
-      float splashW = radialGlow(vUv, vec2(0.465, 0.588), 26.0, 1.8) * (0.55 + 0.45 * sin(uTime * 7.5 + vUv.x * 90.0));
-      waterSpark += splashW * 0.24 * (0.35 + 0.65 * uDirWeight);
+      float splashW = radialGlow(vUv, vec2(0.295, 0.312), 20.0, 2.0) * (0.55 + 0.45 * sin(uTime * 5.5 + vUv.x * 80.0))
+                    + radialGlow(vUv, vec2(0.305, 0.562), 20.0, 2.0) * (0.55 + 0.45 * cos(uTime * 6.0 + vUv.x * 90.0));
+      waterSpark += splashW * 0.16 * (0.35 + 0.65 * uDirWeight);
     }
 
     // 5) NE Star Obelisk Subtle Celestial Starlight Shimmer at Dusk & Starlit Night
@@ -516,24 +440,17 @@ void main() {
       runeGlow = stG * clamp((uNightAmt - 0.22) / 0.78, 0.0, 1.0) * pulse * 0.62;
     }
 
-    // 6) SE Village Well Water Surface Ripple Shimmer + Hanging Rope Gentle Sway
+    // 6) SE Village Well Subtle Water Surface Ripple Shimmer
     if (uZoneId == 3) {
       float wellW = radialGlow(vUv, vec2(0.656, 0.226), 16.0, 2.0) * (1.0 - smoothstep(0.26, 0.45, dot(alb0, vec3(0.3, 0.59, 0.11))));
-      waterSpark += wellW * (0.5 + 0.5 * sin(uTime * 3.2 + vUv.x * 110.0)) * 0.11 * (0.3 + 0.7 * uDirWeight);
-      // Hanging rope inside well opening gently sways in breeze
-      float inRope = smoothstep(0.642, 0.648, vUv.x) * (1.0 - smoothstep(0.666, 0.672, vUv.x))
-                   * smoothstep(0.180, 0.188, vUv.y) * (1.0 - smoothstep(0.228, 0.236, vUv.y));
-      if (inRope > 0.02) {
-        float pend = sin(uTime * 2.1) * 1.15 * clamp((vUv.y - 0.180) / 0.048, 0.0, 1.0);
-        alb = mix(alb, texture2D(uAlbedo, vUv + vec2(pend, 0.0) * px2uv).rgb, inRope * 0.9);
-      }
+      waterSpark += wellW * (0.5 + 0.5 * sin(uTime * 3.0 + vUv.x * 110.0)) * 0.11 * (0.3 + 0.7 * uDirWeight);
     }
 
     // 7) Soft Drifting Daytime Cloud Veil
     float cl1 = sin(vUv.x * 3.1 - uTime * 0.075 + sin(vUv.y * 2.4 + uTime * 0.035) * 0.9);
     float cl2 = cos(vUv.y * 3.7 + vUv.x * 1.9 - uTime * 0.062);
     float clMask = smoothstep(0.32, 0.92, 0.5 + 0.32 * cl1 + 0.24 * cl2);
-    cloudDim = 1.0 - clMask * 0.09 * uDirWeight;
+    cloudDim = 1.0 - clMask * 0.08 * uDirWeight;
   }
 
   float hAbove = max(0.0, h0 - DATUM);
@@ -1278,44 +1195,106 @@ function drawLitMob(sp, x, y, sz, facing, rgb, hitFlash) {
 }
 
 
-// === Living World Ambient Particles (Wind Petals, Butterflies, Waterfall Mist, Wheel Spray, Campfire Embers) ===
-const ambientPetals = Array.from({length: 14}, (_, i) => ({
+// === Zero-Jelly Rooted Hand-Painted Watercolor Grass & Wildflower Tufts (24h-Lit, Root=0.00px Fixed!) ===
+const tuftImg = new Image();
+tuftImg.src = "./grass_tufts_v44.png";
+const tuftLitCanvas = document.createElement("canvas");
+tuftLitCanvas.width = 512; tuftLitCanvas.height = 128;
+const tuftLitCtx = tuftLitCanvas.getContext("2d");
+let lastTuftLightKey = "";
+
+function getLitTuftStrip(p) {
+  if (!tuftImg.complete || !tuftImg.naturalWidth) return null;
+  const r = clamp(p.skyAmb[0] + p.sunDirect[0] * 0.88, 0.14, 1.12);
+  const g = clamp(p.skyAmb[1] + p.sunDirect[1] * 0.88, 0.16, 1.12);
+  const b = clamp(p.skyAmb[2] + p.sunDirect[2] * 0.88, 0.20, 1.12);
+  const key = `${Math.round(r*36)}_${Math.round(g*36)}_${Math.round(b*36)}`;
+  if (key !== lastTuftLightKey) {
+    lastTuftLightKey = key;
+    tuftLitCtx.globalCompositeOperation = "source-over";
+    tuftLitCtx.clearRect(0, 0, 512, 128);
+    tuftLitCtx.drawImage(tuftImg, 0, 0, 512, 128);
+    tuftLitCtx.globalCompositeOperation = "multiply";
+    tuftLitCtx.fillStyle = `rgb(${Math.min(255, Math.round(r*255))},${Math.min(255, Math.round(g*255))},${Math.min(255, Math.round(b*255))})`;
+    tuftLitCtx.fillRect(0, 0, 512, 128);
+    tuftLitCtx.globalCompositeOperation = "destination-in";
+    tuftLitCtx.drawImage(tuftImg, 0, 0, 512, 128);
+    tuftLitCtx.globalCompositeOperation = "source-over";
+  }
+  return tuftLitCanvas;
+}
+
+// Verified pure-meadow root anchors [u, v, tuftType(0..3), scale, flip] — zero overlap with roads, stones, water, buildings, or Stage D spots!
+const MEADOW_TUFTS = {
+  nw: [[0.867, 0.546, 0, 0.78, 1], [0.883, 0.871, 3, 0.98, 1], [0.25, 0.921, 0, 1.05, 1], [0.333, 0.746, 1, 0.91, -1], [0.9, 0.358, 3, 1.03, -1], [0.55, 0.733, 2, 0.9, 1], [0.817, 0.696, 0, 1.05, -1], [0.15, 0.721, 3, 0.89, -1], [0.383, 0.683, 0, 0.93, -1], [0.117, 0.933, 3, 0.83, -1], [0.883, 0.433, 0, 1.13, 1], [0.367, 0.921, 1, 1.11, 1], [0.683, 0.821, 3, 0.89, 1], [0.067, 0.446, 2, 0.78, -1], [0.733, 0.608, 0, 0.94, 1], [0.583, 0.883, 3, 1.02, -1], [0.183, 0.371, 0, 0.94, -1], [0.883, 0.771, 3, 0.96, 1], [0.483, 0.933, 0, 1.07, -1], [0.817, 0.921, 1, 0.81, 1], [0.917, 0.933, 3, 1.01, -1], [0.267, 0.821, 2, 1.08, 1], [0.167, 0.846, 0, 1.03, -1], [0.283, 0.658, 3, 0.85, -1], [0.917, 0.708, 0, 0.87, -1], [0.083, 0.871, 3, 1.09, -1], [0.233, 0.758, 0, 0.93, 1], [0.45, 0.733, 1, 0.85, 1]],
+  ne: [[0.083, 0.358, 0, 1.05, 1], [0.133, 0.496, 3, 0.81, 1], [0.183, 0.808, 0, 0.92, -1], [0.467, 0.546, 1, 0.84, -1], [0.117, 0.683, 3, 0.9, 1], [0.267, 0.833, 2, 1.0, 1], [0.583, 0.621, 0, 0.84, 1], [0.117, 0.296, 3, 0.8, -1], [0.25, 0.446, 0, 0.94, -1], [0.733, 0.858, 3, 1.0, -1], [0.367, 0.546, 0, 0.86, 1], [0.767, 0.721, 1, 0.91, -1], [0.217, 0.746, 3, 1.03, 1], [0.833, 0.896, 2, 0.97, -1], [0.533, 0.083, 0, 0.86, 1], [0.383, 0.771, 3, 0.8, -1], [0.633, 0.683, 0, 1.13, 1], [0.217, 0.533, 3, 1.06, -1], [0.4, 0.846, 0, 0.82, -1], [0.067, 0.808, 1, 0.94, -1], [0.917, 0.696, 3, 0.98, -1], [0.7, 0.621, 2, 0.99, 1], [0.833, 0.783, 0, 0.91, -1], [0.067, 0.896, 3, 1.05, -1], [0.833, 0.633, 0, 0.95, -1], [0.167, 0.908, 3, 0.9, -1], [0.083, 0.433, 0, 0.93, 1], [0.067, 0.571, 1, 0.89, -1], [0.917, 0.808, 3, 1.14, -1], [0.2, 0.258, 2, 1.13, -1], [0.483, 0.808, 0, 1.04, -1], [0.367, 0.908, 3, 0.94, -1], [0.183, 0.396, 0, 0.94, -1], [0.417, 0.058, 3, 0.81, 1]],
+  sw: [[0.367, 0.383, 0, 1.02, -1], [0.133, 0.308, 3, 0.87, 1], [0.667, 0.796, 0, 0.93, -1], [0.433, 0.171, 1, 1.03, -1], [0.417, 0.871, 3, 0.93, -1], [0.117, 0.208, 2, 0.91, -1], [0.083, 0.058, 0, 1.1, -1], [0.333, 0.621, 3, 1.15, -1], [0.7, 0.883, 0, 0.93, 1], [0.6, 0.883, 3, 0.97, -1], [0.917, 0.058, 0, 0.87, -1], [0.067, 0.371, 1, 0.95, -1], [0.233, 0.083, 3, 0.8, 1], [0.567, 0.808, 2, 1.1, -1], [0.233, 0.696, 0, 1.14, 1], [0.883, 0.871, 3, 1.08, 1], [0.7, 0.058, 0, 1.05, -1], [0.733, 0.721, 3, 0.84, 1], [0.083, 0.733, 0, 0.95, 1], [0.817, 0.933, 1, 0.96, -1], [0.317, 0.321, 3, 0.93, -1], [0.317, 0.546, 2, 0.87, 1], [0.583, 0.446, 0, 0.8, -1], [0.833, 0.721, 3, 1.0, 1], [0.533, 0.933, 0, 1.03, -1], [0.167, 0.146, 3, 0.78, -1], [0.1, 0.933, 0, 0.83, -1], [0.317, 0.058, 1, 0.92, -1]],
+  se: [[0.433, 0.196, 0, 1.02, 1], [0.183, 0.746, 3, 1.07, -1], [0.233, 0.846, 0, 1.15, -1], [0.317, 0.933, 1, 0.93, 1], [0.417, 0.746, 3, 1.12, 1], [0.85, 0.108, 2, 0.98, 1], [0.333, 0.771, 0, 0.91, 1], [0.417, 0.308, 3, 0.98, 1], [0.233, 0.233, 0, 0.81, 1], [0.9, 0.183, 3, 1.02, -1], [0.683, 0.458, 0, 1.02, -1], [0.617, 0.396, 1, 1.14, 1], [0.733, 0.783, 3, 0.93, 1], [0.817, 0.458, 2, 1.14, -1], [0.117, 0.933, 0, 0.78, -1], [0.683, 0.546, 3, 0.97, 1], [0.767, 0.608, 0, 0.99, 1], [0.417, 0.883, 3, 0.94, -1], [0.367, 0.246, 0, 1.07, 1], [0.5, 0.783, 1, 0.97, -1], [0.517, 0.146, 3, 0.79, -1], [0.567, 0.583, 2, 0.93, 1], [0.717, 0.071, 0, 0.82, 1], [0.833, 0.533, 3, 0.83, -1], [0.1, 0.846, 0, 0.95, -1], [0.167, 0.533, 3, 0.96, -1], [0.617, 0.883, 0, 0.94, 1], [0.367, 0.121, 1, 0.9, -1], [0.55, 0.458, 3, 1.08, -1], [0.717, 0.396, 2, 1.09, 1]],
+};
+
+// === Living World Ambient Particles (Rooted Swaying Tufts, Waterfall Mist, Petals, Butterflies, Embers, Star Motes) ===
+const ambientPetals = Array.from({length: 12}, (_, i) => ({
   x: ((i * 73) % 700), y: ((i * 119) % 920),
-  vx: 22 + (i % 5) * 6, vy: 11 + (i % 4) * 3.5,
-  sz: 1.8 + (i % 3) * 0.7, ph: i * 1.7, kind: i % 3
+  vx: 20 + (i % 5) * 5, vy: 10 + (i % 4) * 3.0,
+  sz: 1.7 + (i % 3) * 0.6, ph: i * 1.7, kind: i % 3
 }));
 const butterflies = [
   { bx: 0.28, by: 0.72, ph: 0.4, col: "#fff4b8" },
   { bx: 0.72, by: 0.64, ph: 2.8, col: "#d8f0ff" },
 ];
-const mistPuffs = Array.from({length: 16}, (_, i) => ({
-  src: i < 6 ? 0 : (i < 11 ? 1 : 2), // 0=upper fall, 1=lower cascade, 2=waterwheel splash
+const mistPuffs = Array.from({length: 12}, (_, i) => ({
+  src: i < 6 ? 0 : 1, // 0=upper waterfall pool, 1=lower cascade pool
   phase: (i * 0.37) % 1.0,
-  dx: ((i * 29) % 24) - 12,
+  dx: ((i * 29) % 22) - 11,
 }));
 const fireEmbers = Array.from({length: 12}, (_, i) => ({
   phase: (i * 0.41) % 1.0,
   drift: ((i * 37) % 26) - 13,
 }));
 
-function renderAmbientLife(p, tSec) {
+function drawLivingEnvFX(fxCtx, p, tSec) {
   if (!windOn) return;
   fxCtx.save();
   const dayAmt = clamp(1.0 - p.night * 1.4, 0, 1);
 
-  // 1) NW Waterfall Mist & Spinning Waterwheel Splash Spray
+  // 0) Root-Anchored Hand-Painted Watercolor Grass & Wildflower Tufts (Root stays 0.00px fixed; ONLY tips bend with gust!)
+  const litTuft = getLitTuftStrip(p);
+  const tufts = MEADOW_TUFTS[currentZone] || [];
+  if (litTuft) {
+    fxCtx.save();
+    fxCtx.globalAlpha = 0.88;
+    for (let i = 0; i < tufts.length; i++) {
+      const [u, v, tidx, sc, fl] = tufts[i];
+      const tx = u * W, ty = v * H;
+      const gustPhase = u * 6.0 + v * 3.6 - tSec * 1.45;
+      const gustWave = 0.5 + 0.5 * Math.sin(gustPhase + Math.sin(v * 4.5 - tSec * 0.55) * 0.55);
+      const gust = Math.pow(gustWave, 1.45);
+      const localSway = Math.sin(tSec * 2.7 + u * 23.0 + v * 17.0 + i * 0.9);
+      // Negative shear bends top (y < 0) cleanly rightward (ESE) while keeping root (y = 0) 0.00px rock-solid!
+      const shear = -(0.04 + 0.25 * gust + 0.075 * localSway * (0.45 + 0.55 * gust));
+      const sz = 34 * sc;
+      fxCtx.save();
+      fxCtx.translate(tx, ty);
+      fxCtx.transform(1, 0, shear, 1, 0, 0);
+      fxCtx.scale(fl, 1);
+      fxCtx.drawImage(litTuft, tidx * 128, 0, 128, 128, -sz * 0.5, -sz + 3, sz, sz);
+      fxCtx.restore();
+    }
+    fxCtx.restore();
+  }
+
+  // 1) NW Waterfall Mist & One-Way Falling Foam Droplets (ZERO jelly wobble!)
   if (currentZone === "nw") {
     const srcs = [
-      { x: 0.288 * W, y: 0.305 * H, r: 16 }, // Upper waterfall pool
-      { x: 0.302 * W, y: 0.542 * H, r: 14 }, // Lower cascade pool
-      { x: 0.468 * W, y: 0.588 * H, r: 15 }, // Waterwheel splash
+      { x: 0.285 * W, y: 0.305 * H }, // Upper waterfall pool
+      { x: 0.302 * W, y: 0.548 * H }, // Lower cascade pool
     ];
     for (const m of mistPuffs) {
       const s = srcs[m.src];
-      const age = (tSec * (m.src === 2 ? 0.95 : 0.62) + m.phase) % 1.0;
-      const px = s.x + m.dx * (0.4 + age * 0.8) + Math.sin(tSec * 2.2 + m.phase * 9) * 3.5;
-      const py = s.y - age * (m.src === 2 ? 18 : 22);
-      const rad = (m.src === 2 ? 3.5 : 6.0) + age * (m.src === 2 ? 8 : 11);
+      const age = (tSec * 0.62 + m.phase) % 1.0;
+      const px = s.x + m.dx * (0.4 + age * 0.8) + Math.sin(tSec * 2.0 + m.phase * 9) * 3.0;
+      const py = s.y - age * 20;
+      const rad = 5.5 + age * 10.5;
       const alpha = Math.sin(age * Math.PI) * (0.24 * (0.35 + 0.65 * dayAmt));
       const g = fxCtx.createRadialGradient(px, py, 0, px, py, rad);
       g.addColorStop(0, `rgba(235, 248, 255, ${alpha.toFixed(3)})`);
@@ -1323,14 +1302,23 @@ function renderAmbientLife(p, tSec) {
       fxCtx.fillStyle = g;
       fxCtx.beginPath(); fxCtx.arc(px, py, rad, 0, Math.PI * 2); fxCtx.fill();
     }
-    // Crisp white wheel splash droplets hopping off bottom paddles
-    for (let i = 0; i < 6; i++) {
-      const age = (tSec * 1.85 + i * 0.17) % 1.0;
-      const dx = (i - 2.5) * 8 + age * 14;
-      const dy = -Math.sin(age * Math.PI) * (9 + (i % 3) * 4);
-      const a = Math.sin(age * Math.PI) * (0.65 * (0.3 + 0.7 * dayAmt));
-      fxCtx.fillStyle = `rgba(242, 252, 255, ${a.toFixed(3)})`;
-      fxCtx.beginPath(); fxCtx.arc(0.462 * W + dx, 0.586 * H + dy, 1.5, 0, Math.PI * 2); fxCtx.fill();
+    // Crisp continuous one-way downward water droplets along both waterfall chutes
+    const falls = [
+      { x0: 0.268 * W, x1: 0.295 * W, y0: 0.175 * H, y1: 0.305 * H },
+      { x0: 0.265 * W, x1: 0.305 * W, y0: 0.468 * H, y1: 0.548 * H },
+    ];
+    for (let f = 0; f < 2; f++) {
+      const fl = falls[f];
+      for (let i = 0; i < 6; i++) {
+        const age = (tSec * 1.45 + i * 0.167 + f * 0.31) % 1.0;
+        const lane = ((i * 37) % 10) / 10.0;
+        const dx = fl.x0 + (fl.x1 - fl.x0) * lane + age * 4;
+        const dy = fl.y0 + (fl.y1 - fl.y0) * age;
+        const a = Math.sin(age * Math.PI) * (0.55 * (0.35 + 0.65 * dayAmt));
+        fxCtx.strokeStyle = `rgba(242, 252, 255, ${a.toFixed(3)})`;
+        fxCtx.lineWidth = 1.5;
+        fxCtx.beginPath(); fxCtx.moveTo(dx, dy - 4); fxCtx.lineTo(dx + 0.6, dy + 3); fxCtx.stroke();
+      }
     }
   }
 
@@ -1395,22 +1383,6 @@ function renderAmbientLife(p, tSec) {
     }
   }
 
-  // 6) Delicate Ghibli Breeze Wisps (ultra-soft translucent curved ribbons gliding WNW -> ESE)
-  if (dayAmt > 0.12) {
-    for (let i = 0; i < 3; i++) {
-      const cycle = (tSec * 0.24 + i * 0.337) % 1.0;
-      const wx = (-0.12 + cycle * 1.24) * W;
-      const wy = (0.18 + i * 0.28 + Math.sin(cycle * Math.PI * 2 + i * 1.7) * 0.04) * H;
-      const alpha = Math.sin(cycle * Math.PI) * 0.19 * (0.35 + 0.65 * dayAmt);
-      fxCtx.strokeStyle = `rgba(255, 255, 238, ${alpha.toFixed(3)})`;
-      fxCtx.lineWidth = 1.6;
-      fxCtx.lineCap = "round";
-      fxCtx.beginPath();
-      fxCtx.moveTo(wx - 44, wy - 12);
-      fxCtx.quadraticCurveTo(wx, wy + Math.sin(tSec * 2.2 + i) * 7 - 2, wx + 46, wy + 13);
-      fxCtx.stroke();
-    }
-  }
   fxCtx.restore();
 }
 
