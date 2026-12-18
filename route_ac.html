@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>A+C 混合终极架构 · Retina 静图（A）× Omni 1.2 Flash 动态遮罩（C）× 24h 实时光影</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
+  .wrap { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; max-width: 1120px; }
+  .stage { position: relative; width: 396px; height: 704px; border-radius: 12px; overflow: hidden; box-shadow: 0 18px 48px rgba(0,0,0,0.55); border: 1px solid #263244; background: #090d12; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .panel { width: 372px; background: #141b24; border: 1px solid #243041; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 13px; }
+  h2 { margin: 0; font-size: 16px; color: #f0f6fc; }
+  .sub { font-size: 12px; color: #8b9bb0; line-height: 1.55; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { flex: 1; min-width: 82px; padding: 8px 10px; border-radius: 8px; border: 1px solid #2c3b4f; background: #1c2633; color: #dbe7f5; font-size: 12px; cursor: pointer; }
+  button.active { background: #26486e; border-color: #5ca2f5; color: #fff; font-weight: 600; }
+  button.primary { background: #245c43; border-color: #46b582; color: #fff; font-weight: 600; }
+  .ctrl { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: #b7c6d8; }
+  .ctrl-head { display: flex; justify-content: space-between; }
+  input[type=range] { width: 100%; accent-color: #5ca2f5; }
+  .note { font-size: 12px; color: #9ab0c7; background: #10161e; border: 1px solid #222e3d; border-radius: 8px; padding: 10px; line-height: 1.58; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; background: #1d4233; color: #8ff0b3; font-size: 11px; font-weight: 600; }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat { background: #10161e; border: 1px solid #222e3d; border-radius: 8px; padding: 8px 10px; }
+  .stat b { display: block; font-size: 13px; color: #f0f6fc; }
+  .stat span { font-size: 11px; color: #8b9bb0; }
+  .status { font-size: 11px; color: #7ee3a8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage">
+    <canvas id="glc" width="540" height="960"></canvas>
+  </div>
+  <div class="panel">
+    <div>
+      <span class="badge">A + C 混合架构 · Omni 1.2 Flash 实测通过</span>
+      <h2 style="margin-top:6px;" id="zTitle">NW · 刚体水车与双瀑（80.9% 静图 A + 19.1% 视频 C）</h2>
+      <div class="sub">静态建筑、土路、石碑与平地全部取 <b>Retina 原画静图 A</b>；水车、瀑布、白桦树冠与飘叶通过<b>自动柔边动态遮罩 + YUV 校色</b>透出 <b>Omni 1.2 Flash</b> 原生动态，再统一走 24h 实时昼夜着色器。</div>
+      <div class="status" id="vidStatus" style="margin-top:4px;">视频加载中...</div>
+    </div>
+
+    <div class="row">
+      <button class="zbtn active" data-z="nw" onclick="setZ('nw')">🎡 NW 刚体水车磨坊</button>
+      <button class="zbtn" data-z="ne" onclick="setZ('ne')">🌿 NE 白桦飘叶花海</button>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat"><b id="sRatio">80.9% A / 19.1% C</b><span>静动面积占比</span></div>
+      <div class="stat"><b id="sSize">747 KB（iOS 8s HEVC）</b><span>实测遮罩编码包体</span></div>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-head"><span>24h 昼夜时刻（A 与 C 统一受光同影）</span><span id="hrVal">15:30</span></div>
+      <input id="hrSlider" type="range" min="0.0" max="23.95" step="0.05" value="15.5" />
+    </div>
+
+    <div class="row">
+      <button class="primary" id="playHrBtn" onclick="togglePlayHr()">▶ 自动昼夜流转</button>
+      <button onclick="setHr(7.5)">清晨</button>
+      <button onclick="setHr(12.5)">正午</button>
+      <button onclick="setHr(17.75)">黄昏</button>
+      <button onclick="setHr(21.5)">星夜</button>
+    </div>
+
+    <div class="row">
+      <button class="mbtn active" data-m="0" onclick="setM(0)">✨ A+C 混合实机</button>
+      <button class="mbtn" data-m="2" onclick="setM(2)">🎭 看动态遮罩</button>
+      <button class="mbtn" data-m="1" onclick="setM(1)">🖼️ 纯 A 静图</button>
+      <button class="mbtn" data-m="3" onclick="setM(3)">🎞️ 纯 C 原片</button>
+    </div>
+
+    <div class="note">
+      <b>2×2 模型横向对比结论（Omni 1.2 Flash vs Veo 3.1 Lite）</b>：<br>
+      • <b>Omni 1.2 Flash（本页采用，24 点/段）完胜</b>：<code>NW</code> 木水车每根辐条和木桨板笔直刚硬、零融化变形；<code>NE</code> 严格遵守禁风线指令，四棵白桦原生自然摇曳还飘落几片金叶，石碑与土路纹丝不动。<br>
+      • <b>Veo 3.1 Lite（5 点/段）</b>：在 <code>NE</code> 哪怕显式禁风线仍会画出白色动漫风线激光条，且水车木辐条细看略软。<br>
+      • 点一下 <b>“🎭 看动态遮罩”</b>（白色 = C 视频，黑色 = A Retina 静图），再切 <b>黄昏 / 21:30 星夜</b>，就能直观看到 A 和 C 边界肉眼完全看不出接缝！
+    </div>
+  </div>
+</div>
+
+<video id="vid" muted loop playsinline autoplay crossorigin="anonymous" style="display:none"></video>
+
+<script>
+const W = 540, H = 960;
+const canvas = document.getElementById("glc");
+const gl = canvas.getContext("webgl", { alpha: false, antialias: true, preserveDrawingBuffer: true });
+const vid = document.getElementById("vid");
+
+const VS = `
+attribute vec2 aPos;
+varying vec2 vUv;
+void main() {
+  vUv = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5);
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}`;
+
+const FS = `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D uVideo;
+uniform sampler2D uStatic;
+uniform sampler2D uCtrl;
+uniform sampler2D uMask;
+uniform vec2 uTexSize;
+uniform vec3 uYuvGain;
+uniform vec3 uLightDir;
+uniform vec3 uSkyAmb;
+uniform vec3 uSunDirect;
+uniform float uDirWeight;
+uniform float uShStr;
+uniform float uFireStr;
+uniform float uWinStr;
+uniform float uNightAmt;
+uniform float uTime;
+uniform int uMode;
+uniform int uZoneId;
+
+const float DATUM = 0.22;
+vec3 sampleCtrl(vec2 uv) {
+  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec3(DATUM, 0.0, 0.0);
+  return texture2D(uCtrl, uv).rgb;
+}
+float sampleH(vec2 uv) { return sampleCtrl(uv).r; }
+float ignNoise(vec2 xy) { return fract(52.9829189 * fract(dot(xy, vec2(0.06711056, 0.00583715)))); }
+float leafDapple(vec2 p) {
+  float a = sin(p.x + sin(p.y * 0.85)) * cos(p.y * 1.05 - cos(p.x * 0.78));
+  float b = sin(p.x * 2.05 - p.y * 1.55 + 1.3) * cos(p.x * 1.45 + p.y * 2.25);
+  return clamp(0.5 + 0.32 * a + 0.18 * b, 0.0, 1.0);
+}
+float radialGlow(vec2 uv, vec2 c, float radPx, float pwr) {
+  return pow(clamp(1.0 - length((uv - c) * uTexSize) / radPx, 0.0, 1.0), pwr);
+}
+
+void main() {
+  vec3 vidRaw = texture2D(uVideo, vUv).rgb * uYuvGain;
+  vec3 staAlb = texture2D(uStatic, vUv).rgb;
+  float motM  = texture2D(uMask, vUv).r;
+  vec3 ctrl0  = sampleCtrl(vUv);
+  float h0 = ctrl0.r, fol0 = ctrl0.g, winM = ctrl0.b;
+
+  if (uMode == 2) {
+    // Visualize A+C split: dark tinted static A + bright emerald highlight where C video is active
+    vec3 vis = mix(staAlb * 0.35, vec3(0.35, 1.0, 0.72), motM * 0.78);
+    gl_FragColor = vec4(vis, 1.0);
+    return;
+  }
+
+  vec3 alb = (uMode == 1) ? staAlb : ((uMode == 3) ? vidRaw : mix(staAlb, vidRaw, motM));
+
+  float hAbove = max(0.0, h0 - DATUM);
+  float onWater = 1.0 - smoothstep(DATUM - 0.042, DATUM - 0.012, h0);
+  vec2 px1 = 2.0 / uTexSize, px2 = 6.0 / uTexSize;
+  float hx = (sampleH(vUv+vec2(px1.x,0))-sampleH(vUv-vec2(px1.x,0)))*8.8 + (sampleH(vUv+vec2(px2.x,0))-sampleH(vUv-vec2(px2.x,0)))*5.4;
+  float hy = (sampleH(vUv+vec2(0,px1.y))-sampleH(vUv-vec2(0,px1.y)))*8.8 + (sampleH(vUv+vec2(0,px2.y))-sampleH(vUv-vec2(0,px2.y)))*5.4;
+  vec3 N = normalize(vec3(-hx, -hy, 1.0));
+
+  float ign = ignNoise(gl_FragCoord.xy);
+  float hWorldPx = 230.0;
+  float elNorm = clamp((uLightDir.z - 0.08) / 0.82, 0.0, 1.0);
+  vec2 projVec = vec2(uLightDir.x, uLightDir.y - 0.286 * uLightDir.z);
+  float projLen = max(0.14, length(projVec));
+  vec2 mDir = projVec / projLen;
+  float tanEl = max(0.11, uLightDir.z / projLen);
+  float maxReach = clamp(hWorldPx / tanEl, 48.0, 340.0);
+  float softBase = mix(0.018, 0.010, elNorm), softSlope = mix(0.00022, 0.00012, elNorm), rayBias = mix(0.018, 0.013, elNorm);
+
+  float shadow = 0.0;
+  if (uShStr > 0.001) {
+    float solidSh = 0.0, folSh = 0.0, folWgtSum = 0.0;
+    vec2 folUvSum = vec2(0.0);
+    for (int i = 1; i <= 40; i++) {
+      float u = clamp((float(i) - 0.5 + (ign - 0.5) * 0.85) / 40.0, 0.002, 1.0);
+      float frac = pow(u, 1.24);
+      float distPx = frac * maxReach;
+      vec2 suv = vUv + (mDir * distPx) / uTexSize;
+      float rayZ = h0 + (distPx * tanEl) / hWorldPx + rayBias;
+      vec3 cs = sampleCtrl(suv);
+      float tailFade = 1.0 - smoothstep(0.75, 1.0, frac);
+      float soft = (softBase + softSlope * distPx) * mix(1.0, 1.32, cs.g);
+      float hit = clamp((cs.r - rayZ) / soft, 0.0, 1.0) * tailFade;
+      solidSh = max(solidSh, hit * (1.0 - cs.g));
+      float fHit = hit * cs.g;
+      folSh = max(folSh, fHit);
+      if (fHit > 0.02) { float nw = fHit * (1.4 - 0.8 * frac); folUvSum += suv * nw; folWgtSum += nw; }
+    }
+    if (folSh > 0.01 && folWgtSum > 0.001) {
+      vec2 avgFolUv = folUvSum / folWgtSum;
+      vec2 dapUv = mix(avgFolUv, vUv, 0.32);
+      vec2 sw = vec2(sin(uTime * 1.4 + dapUv.y * 12.0) * 0.38, cos(uTime * 1.1 + dapUv.x * 10.0) * 0.24);
+      float gap = smoothstep(0.48, 0.86, leafDapple(dapUv*vec2(40.,52.)+sw)*0.65 + leafDapple(dapUv*vec2(76.,100.)-sw)*0.35);
+      folSh *= mix(0.92, 0.36, gap);
+    }
+    shadow = max(solidSh, folSh);
+    shadow *= mix(1.0, clamp(1.0 - max(0.0, hAbove - 0.38) * 1.35, 0.30, 1.0), fol0);
+    shadow *= mix(1.0, 0.76, onWater);
+  }
+  float shadowVis = 1.0 - clamp(shadow * uShStr, 0.0, 1.0);
+  float surfShade = clamp(1.0 + clamp(hAbove / 0.10, 0.0, 1.0) * uDirWeight * ((clamp(dot(N, uLightDir), 0.0, 1.0) - 0.50) * 0.62), 0.58, 1.22);
+  vec3 col = alb * (uSkyAmb + uSunDirect * surfShade * shadowVis);
+
+  // NW Campfire occluded real-time warm light at night
+  if (uZoneId == 0 && uFireStr > 0.01) {
+    vec2 campPos = vec2(0.467, 0.815);
+    vec2 dPx = (campPos - vUv) * uTexSize;
+    float distPx = length(dPx);
+    float fireRad = 165.0;
+    if (distPx < fireRad) {
+      float occ = 0.0;
+      if (length(dPx / vec2(22.0, 18.0)) > 1.0) {
+        vec2 dir = dPx / distPx;
+        for (int k = 1; k <= 28; k++) {
+          float frac = (float(k) - 0.5 + (ign - 0.5) * 0.85) / 28.0;
+          vec2 suv = vUv + (dir * frac * distPx) / uTexSize;
+          if (length(((suv - campPos) * uTexSize) / vec2(22.0, 18.0)) < 1.0) continue;
+          float rayZ = mix(h0, DATUM + 0.14, frac) + 0.014;
+          occ = max(occ, clamp((sampleH(suv) - rayZ) / 0.025, 0.0, 1.0));
+        }
+      }
+      float flk = 0.90 + 0.10 * sin(uTime * 11.5) * cos(uTime * 7.3);
+      float att = pow(clamp(1.0 - distPx / fireRad, 0.0, 1.0), 2.15) * (1.0 - occ * 0.88);
+      float vAtt = 1.0 - smoothstep(0.18, 0.42, max(0.0, h0 - (DATUM + 0.14)));
+      col += alb * vec3(1.55, 0.72, 0.24) * (att * vAtt * flk * uFireStr * 1.25);
+      col += vec3(1.25, 0.62, 0.18) * radialGlow(vUv, campPos + vec2(0.0, -0.008), 16.0, 2.2) * flk * uFireStr;
+    }
+  }
+
+  // NW Mill warm glowing windows at dusk/night
+  if (uZoneId == 0 && uWinStr > 0.01) {
+    float winEmit = smoothstep(0.18, 0.78, winM) * uWinStr;
+    float mullion = smoothstep(0.10, 0.34, dot(alb, vec3(0.3, 0.59, 0.11)));
+    col += vec3(1.18, 0.78, 0.32) * winEmit * (0.28 + 0.72 * mullion);
+    float sp1 = radialGlow(vUv, vec2(0.826, 0.435), 42.0, 2.2);
+    float sp2 = radialGlow(vUv, vec2(0.640, 0.525), 46.0, 2.2);
+    col += alb * vec3(1.20, 0.74, 0.28) * (sp1 + sp2) * uWinStr * 0.48;
+  }
+
+  // NE Star Obelisk celestial shimmer at dusk/night
+  if (uZoneId == 1 && uNightAmt > 0.22) {
+    col += vec3(0.75, 0.88, 1.0) * radialGlow(vUv, vec2(0.788, 0.328), 18.0, 2.2) * clamp((uNightAmt-0.22)/0.78, 0.0, 1.0) * (0.65 + 0.35*sin(uTime*2.1)) * 0.65;
+  }
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+function mkProg(vs, fs) {
+  const c = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
+  const p = gl.createProgram(); gl.attachShader(p, c(gl.VERTEX_SHADER, vs)); gl.attachShader(p, c(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); return p;
+}
+const prog = mkProg(VS, FS);
+gl.useProgram(prog);
+const q = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+const aPos = gl.getAttribLocation(prog, "aPos"); gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+const uL = n => gl.getUniformLocation(prog, n);
+gl.uniform1i(uL("uVideo"), 0); gl.uniform1i(uL("uStatic"), 1); gl.uniform1i(uL("uCtrl"), 2); gl.uniform1i(uL("uMask"), 3);
+gl.uniform2f(uL("uTexSize"), W, H);
+
+const KEYS = [
+  [0.0,  [0.14,0.18,0.29], [0.00,0.00,0.00], 0.00, 0.00, 1.00, 1.00, 1.00],
+  [5.75, [0.36,0.34,0.44], [0.32,0.18,0.11], 0.38, 0.42, 0.42, 0.55, 0.65],
+  [7.5,  [0.42,0.44,0.48], [0.68,0.58,0.46], 0.84, 0.80, 0.00, 0.00, 0.00],
+  [10.0, [0.40,0.46,0.54], [0.76,0.74,0.68], 0.96, 0.88, 0.00, 0.00, 0.00],
+  [12.5, [0.38,0.45,0.54], [0.78,0.78,0.74], 1.00, 0.92, 0.00, 0.00, 0.00],
+  [15.0, [0.40,0.46,0.54], [0.76,0.73,0.65], 0.96, 0.88, 0.00, 0.00, 0.00],
+  [17.5, [0.43,0.40,0.44], [0.72,0.48,0.30], 0.82, 0.80, 0.04, 0.15, 0.25],
+  [18.5, [0.34,0.30,0.42], [0.36,0.18,0.12], 0.40, 0.44, 0.45, 0.72, 0.80],
+  [19.25,[0.20,0.24,0.38], [0.00,0.00,0.00], 0.00, 0.00, 0.88, 0.95, 0.95],
+  [24.0, [0.14,0.18,0.29], [0.00,0.00,0.00], 0.00, 0.00, 1.00, 1.00, 1.00],
+];
+function lerp(a,b,t){return a+(b-a)*t;}
+function evalLight(h) {
+  let k0 = KEYS[0], k1 = KEYS[KEYS.length-1];
+  for (let i=0;i<KEYS.length-1;i++) if (h>=KEYS[i][0] && h<=KEYS[i+1][0]) { k0=KEYS[i]; k1=KEYS[i+1]; break; }
+  const t = (h - k0[0]) / Math.max(1e-4, k1[0] - k0[0]);
+  const s = t*t*(3-2*t);
+  const skyAmb = [0,1,2].map(i=>lerp(k0[1][i],k1[1][i],s));
+  const sunDirect = [0,1,2].map(i=>lerp(k0[2][i],k1[2][i],s));
+  const dirW=lerp(k0[3],k1[3],s), shStr=lerp(k0[4],k1[4],s), night=lerp(k0[5],k1[5],s), fire=lerp(k0[6],k1[6],s), win=lerp(k0[7],k1[7],s);
+  const dayT = Math.max(0, Math.min(1, (h - 5.75)/13.5));
+  const az = Math.PI*(1-dayT), el = Math.max(0.10, Math.sin(dayT*Math.PI)*0.92), cEl = Math.cos(el);
+  const L = [Math.cos(az)*cEl, -Math.sin(az)*cEl*0.42 - 0.16, Math.sin(el)];
+  const ln = Math.hypot(L[0],L[1],L[2]);
+  return { skyAmb, sunDirect, dirW, shStr, night, fire, win, L: [L[0]/ln,L[1]/ln,L[2]/ln] };
+}
+
+const ZCFG = {
+  nw: { title: "NW · 刚体水车与双瀑（80.9% 静图 A + 19.1% 视频 C）", ratio: "80.9% A / 19.1% C", size: "747 KB（iOS 8s HEVC）",
+        vid: "./route_ac/nw_omni_web.mp4?v=1", sta: "./route_c/nw_static_916.jpg?v=1", ctrl: "./route_c/nw_ctrl_916.png?v=1", mask: "./route_ac/nw_motion_mask.png?v=1", gain: [1.0101, 1.0061, 0.9890] },
+  ne: { title: "NE · 白桦飘叶与野花（79.4% 静图 A + 20.6% 视频 C）", ratio: "79.4% A / 20.6% C", size: "427 KB（iOS 8s HEVC）",
+        vid: "./route_ac/ne_omni_web.mp4?v=1", sta: "./route_c/ne_static_916.jpg?v=1", ctrl: "./route_c/ne_ctrl_916.png?v=1", mask: "./route_ac/ne_motion_mask.png?v=1", gain: [1.0127, 1.0093, 0.9749] },
+};
+let curZ = "nw", hour = 15.5, playHr = false, mode = 0;
+const bank = {};
+
+function mkTex() {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  return t;
+}
+const vidTex = mkTex();
+let vidReady = false;
+
+function loadImgTex(src, cb) {
+  const img = new Image();
+  img.onload = () => { const t = mkTex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); cb(t); };
+  img.src = src;
+}
+for (const z of ["nw", "ne"]) {
+  bank[z] = {};
+  loadImgTex(ZCFG[z].sta, t => bank[z].sta = t);
+  loadImgTex(ZCFG[z].ctrl, t => bank[z].ctrl = t);
+  loadImgTex(ZCFG[z].mask, t => bank[z].mask = t);
+}
+
+function setZ(z) {
+  curZ = z;
+  const c = ZCFG[z];
+  document.querySelectorAll(".zbtn").forEach(b => b.classList.toggle("active", b.dataset.z === z));
+  document.getElementById("zTitle").textContent = c.title;
+  document.getElementById("sRatio").textContent = c.ratio;
+  document.getElementById("sSize").textContent = c.size;
+  vidReady = false;
+  document.getElementById("vidStatus").textContent = "正在加载 Omni 1.2 Flash 8s 闭环视频...";
+  vid.src = c.vid;
+  vid.load();
+  vid.play().catch(() => {});
+}
+vid.addEventListener("canplay", () => {
+  vidReady = true;
+  document.getElementById("vidStatus").textContent = `● Omni 1.2 Flash 24fps 无缝循环 × Retina 静图 A 混合中`;
+  vid.play().catch(() => {});
+});
+canvas.addEventListener("click", () => vid.play().catch(() => {}));
+
+document.getElementById("hrSlider").oninput = e => { hour = parseFloat(e.target.value); playHr = false; updateHrUI(); };
+function setHr(h) { hour = h; document.getElementById("hrSlider").value = h; playHr = false; updateHrUI(); }
+function updateHrUI() {
+  const m = Math.round(hour*60) % 1440;
+  document.getElementById("hrVal").textContent = `${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
+  document.getElementById("playHrBtn").textContent = playHr ? "⏸ 暂停昼夜" : "▶ 自动昼夜流转";
+}
+function togglePlayHr() { playHr = !playHr; updateHrUI(); }
+function setM(m) { mode = m; document.querySelectorAll(".mbtn").forEach(b => b.classList.toggle("active", parseInt(b.dataset.m) === m)); }
+
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (playHr) { hour = (hour + dt * 0.45) % 24.0; document.getElementById("hrSlider").value = hour.toFixed(2); updateHrUI(); }
+  const b = bank[curZ];
+  if (b && b.sta && b.ctrl && b.mask) {
+    gl.viewport(0, 0, W, H);
+    gl.activeTexture(gl.TEXTURE0);
+    if (vidReady && vid.readyState >= 2) {
+      gl.bindTexture(gl.TEXTURE_2D, vidTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, vid);
+    } else {
+      gl.bindTexture(gl.TEXTURE_2D, b.sta);
+    }
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b.sta);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, b.ctrl);
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, b.mask);
+
+    const p = evalLight(hour);
+    gl.uniform3fv(uL("uYuvGain"), ZCFG[curZ].gain);
+    gl.uniform3fv(uL("uLightDir"), p.L);
+    gl.uniform3fv(uL("uSkyAmb"), p.skyAmb);
+    gl.uniform3fv(uL("uSunDirect"), p.sunDirect);
+    gl.uniform1f(uL("uDirWeight"), p.dirW);
+    gl.uniform1f(uL("uShStr"), p.shStr);
+    gl.uniform1f(uL("uFireStr"), p.fire);
+    gl.uniform1f(uL("uWinStr"), p.win);
+    gl.uniform1f(uL("uNightAmt"), p.night);
+    gl.uniform1f(uL("uTime"), now / 1000);
+    gl.uniform1i(uL("uMode"), mode);
+    gl.uniform1i(uL("uZoneId"), curZ === "nw" ? 0 : 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+  requestAnimationFrame(loop);
+}
+updateHrUI();
+setZ("nw");
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
