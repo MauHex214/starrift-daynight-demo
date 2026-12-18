@@ -205,6 +205,18 @@
 
       <div class="ctrl">
         <div class="ctrl-head">
+          <span>Stage D 动态事件位（三层持久度 · 含实时 24h 阴影）</span>
+          <span id="spotSizeTag">原底图</span>
+        </div>
+        <div class="row">
+          <button class="spotbtn active" data-spot="base" onclick="setSpot('base')">🌿 空草坪</button>
+          <button class="spotbtn" data-spot="wagon" onclick="setSpot('wagon')">🛒 行商歇脚车</button>
+          <button class="spotbtn" data-spot="goblin" onclick="setSpot('goblin')">⛺ 哥布林营地</button>
+        </div>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head">
           <span>5 个重打磨工业版技能（直连原版拆层 VFX + AnimNotify）</span>
         </div>
         <div class="grid5">
@@ -431,20 +443,20 @@ void main() {
 
   // Fix 2: Tone-mapped Campfire (tighter 195px pool, steeper falloff, crisp layered flames — ZERO overexposed flat yellow disc!)
   if (uFireStr > 0.01) {
-    vec2 campPos = vec2(0.358, 0.583);
+    vec2 campPos = vec2(0.7244, 0.2242);
     vec2 dPx = (campPos - vUv) * uTexSize;
     float distPx = length(dPx);
-    float fireRadPx = 198.0;
+    float fireRadPx = 172.0;
     if (distPx < fireRadPx) {
       float fireZ = DATUM + 0.14;
       float occ = 0.0;
-      vec2 pitNorm = dPx / vec2(44.0, 32.0);
+      vec2 pitNorm = dPx / vec2(26.0, 20.0);
       if (length(pitNorm) > 1.0) {
         vec2 dirToFire = dPx / distPx;
         for (int k = 1; k <= 36; k++) {
           float frac = clamp((float(k) - 0.5 + (ign - 0.5) * 0.85) / 36.0, 0.01, 0.99);
           vec2 suv = vUv + (dirToFire * (frac * distPx)) / uTexSize;
-          vec2 sPit = ((suv - campPos) * uTexSize) / vec2(44.0, 32.0);
+          vec2 sPit = ((suv - campPos) * uTexSize) / vec2(26.0, 20.0);
           if (length(sPit) < 1.0) continue;
           float rayZ = mix(h0, fireZ, frac) + 0.014;
           float hs = sampleH(suv);
@@ -466,12 +478,12 @@ void main() {
 
       // Crisp layered flame tongues (red -> orange -> amber -> soft ivory core, preserved by Reinhard tone map!)
       vec2 fRel = (vUv - campPos) * uTexSize;
-      if (abs(fRel.x) < 22.0 && fRel.y > -26.0 && fRel.y < 14.0) {
+      if (abs(fRel.x) < 17.0 && fRel.y > -20.0 && fRel.y < 10.0) {
         float wv1 = sin(uTime * 7.8 + fRel.y * 0.24) * 2.0;
         float wv2 = cos(uTime * 10.2 - fRel.y * 0.28) * 1.6;
-        vec2 t0 = vec2((fRel.x + wv1 * clamp(-fRel.y / 16.0, 0.0, 1.0)) / 9.0, (fRel.y + 5.0) / 14.5);
-        vec2 t1 = vec2((fRel.x - 5.5 + wv2 * clamp(-fRel.y / 13.0, 0.0, 1.0)) / 6.0, (fRel.y + 3.0) / 10.5);
-        vec2 t2 = vec2((fRel.x + 5.5 - wv2 * clamp(-fRel.y / 13.0, 0.0, 1.0)) / 5.8, (fRel.y + 2.5) / 10.0);
+        vec2 t0 = vec2((fRel.x + wv1 * clamp(-fRel.y / 13.0, 0.0, 1.0)) / 6.8, (fRel.y + 3.8) / 11.2);
+        vec2 t1 = vec2((fRel.x - 4.0 + wv2 * clamp(-fRel.y / 10.0, 0.0, 1.0)) / 4.6, (fRel.y + 2.2) / 8.0);
+        vec2 t2 = vec2((fRel.x + 4.0 - wv2 * clamp(-fRel.y / 10.0, 0.0, 1.0)) / 4.4, (fRel.y + 1.8) / 7.8);
         float fl = max(max(clamp(1.0 - length(t0), 0.0, 1.0), clamp(1.0 - length(t1), 0.0, 1.0) * 0.82),
                        clamp(1.0 - length(t2), 0.0, 1.0) * 0.78);
         vec3 flameCol = mix(vec3(0.95, 0.28, 0.04), vec3(1.0, 0.92, 0.58), pow(fl, 1.85));
@@ -804,10 +816,10 @@ function getTintedSil(sp, color) {
 }
 
 const hero = {
-  x: 410, y: 255, facing: 1,
+  x: 425, y: 748, facing: 1,
   anim: "idle_calm", animT: 0,
   currentSkill: null, skillStage: 0,
-  skillStartX: 410, skillStartY: 255,
+  skillStartX: 425, skillStartY: 748,
   skillFrameKey: null,
   zLift: 0, shadowScale: 1,
   activeAfterimages: [],
@@ -816,8 +828,8 @@ const hero = {
 };
 
 const mobs = [
-  { kind: "goblin", x: 555, y: 260, homeX: 555, homeY: 260, facing: -1, hp: 9999, maxHp: 9999, hitFlash: 0, tremorT: 0, knockX: 0, phase: 0.5 },
-  { kind: "slime",  x: 615, y: 282, homeX: 615, homeY: 282, facing: -1, hp: 9999, maxHp: 9999, hitFlash: 0, tremorT: 0, knockX: 0, phase: 2.1 },
+  { kind: "goblin", x: 555, y: 745, homeX: 555, homeY: 745, facing: -1, hp: 9999, maxHp: 9999, hitFlash: 0, tremorT: 0, knockX: 0, phase: 0.5 },
+  { kind: "slime",  x: 615, y: 768, homeX: 615, homeY: 768, facing: -1, hp: 9999, maxHp: 9999, hitFlash: 0, tremorT: 0, knockX: 0, phase: 2.1 },
 ];
 
 let dmgNums = [];
@@ -958,7 +970,7 @@ function updateCombat(dt, tSec) {
     // Smoothly return to optimal strike range before cycling S01 -> S02 -> S03 -> S04 -> S05!
     const nextSk = FIVE_SKILLS[hero.queueIdx % FIVE_SKILLS.length];
     const idealDist = (nextSk === "sonic_blade_wave" || nextSk === "aether_knight_waltz") ? 175 : 118;
-    const desiredX = clamp(mobs[0].homeX - idealDist, 355, 455);
+    const desiredX = clamp(mobs[0].homeX - idealDist, 365, 455);
     const desiredY = mobs[0].homeY + 6;
     const dx = desiredX - hero.x, dy = desiredY - hero.y;
     const dist = Math.hypot(dx, dy);
@@ -1265,8 +1277,8 @@ function loop(now) {
       hero.shadowScale = typeof mot.shadowScale === "number" ? mot.shadowScale : 1;
       hero.skillFrameKey = mot.frameKey || null;
       hero.activeAfterimages = (mot.afterimages || []).map(af => ({
-        x: clamp(278 + af.dx, WALK_BOUNDS.minX, WALK_BOUNDS.maxX),
-        y: clamp(612 + af.dy, WALK_BOUNDS.minY, WALK_BOUNDS.maxY),
+        x: clamp(425 + af.dx, WALK_BOUNDS.minX, WALK_BOUNDS.maxX),
+        y: clamp(748 + af.dy, WALK_BOUNDS.minY, WALK_BOUNDS.maxY),
         zLift: af.zLift || 0, frameKey: af.frameKey, alpha: af.alpha, tint: af.tint
       }));
       skillLight = [(hero.x + 42) / W, (hero.y - 26) / H, 0.90, SKILL_COLOR_ID[sk] || 0.0];
@@ -1283,7 +1295,7 @@ function loop(now) {
   gl.uniform1f(uLoc("uDirWeight"), p.dirWeight);
   gl.uniform1f(uLoc("uShStr"), p.shStr);
   gl.uniform1f(uLoc("uFireStr"), p.fire);
-  gl.uniform1f(uLoc("uWinStr"), p.win);
+  gl.uniform1f(uLoc("uWinStr"), 0.0);
   gl.uniform1f(uLoc("uNightAmt"), p.night);
   gl.uniform1f(uLoc("uTime"), tSec);
   gl.uniform1i(uLoc("uMode"), viewMode);
@@ -1294,10 +1306,58 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
-function checkReady() { if (++loaded === 2) requestAnimationFrame(loop); }
+const SPOT_CFG = {
+  base:   { alb: "./em_v2_sw_albedo.jpg",        ctrl: "./em_v2_sw_ctrl_rgb.png",    tag: "原底图 · 开阔草坪" },
+  wagon:  { alb: "./em_v2_sw_albedo_wagon.jpg",  ctrl: "./em_v2_sw_ctrl_wagon.png",  tag: "补丁 151 KB · 24h动态车影" },
+  goblin: { alb: "./em_v2_sw_albedo_goblin.jpg", ctrl: "./em_v2_sw_ctrl_goblin.png", tag: "补丁 148 KB · 24h帐篷影+夜营火" },
+};
+let currentSpot = (qs.get("spot") && SPOT_CFG[qs.get("spot")]) ? qs.get("spot") : "wagon";
+const spotTex = { base: {}, wagon: {}, goblin: {} };
+
+function bindCurrentSpot() {
+  const pair = spotTex[currentSpot];
+  if (!gl || !pair || !pair.alb || !pair.ctrl) return;
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, pair.alb);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, pair.ctrl);
+}
+
+function setSpot(key) {
+  if (!SPOT_CFG[key]) return;
+  currentSpot = key;
+  fireOn = (key === "goblin");
+  bindCurrentSpot();
+  document.querySelectorAll(".spotbtn").forEach(b => b.classList.toggle("active", b.dataset.spot === key));
+  const tagEl = document.getElementById("spotSizeTag");
+  if (tagEl) tagEl.textContent = SPOT_CFG[key].tag;
+}
+
+function loadSpotTex(src, onDone) {
+  const img = new Image();
+  img.onload = () => {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    onDone(t);
+  };
+  img.src = src;
+}
+
+let spotLoaded = 0;
+function onSpotTexReady() {
+  if (++spotLoaded === 6) {
+    setSpot(currentSpot);
+    requestAnimationFrame(loop);
+  }
+}
 if (gl) {
-  loadTex(0, ALBEDO_SRC, checkReady);
-  loadTex(1, CTRL_SRC, checkReady);
+  for (const k of ["base", "wagon", "goblin"]) {
+    loadSpotTex(SPOT_CFG[k].alb,  (t) => { spotTex[k].alb  = t; onSpotTexReady(); });
+    loadSpotTex(SPOT_CFG[k].ctrl, (t) => { spotTex[k].ctrl = t; onSpotTexReady(); });
+  }
 }
 
 </script>
