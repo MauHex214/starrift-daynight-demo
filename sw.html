@@ -200,6 +200,7 @@
       <div class="row">
         <button class="primary" id="playBtn" onclick="togglePlay()">▶ 自动昼夜流转</button>
         <button id="fireBtn" style="display:none" onclick="toggleFire()">无营火</button>
+        <button class="active" id="windBtn" onclick="toggleWind()">🍃 微风/流水：开</button>
         <button class="active" id="combatBtn" onclick="toggleCombat()">⚔️ 主角/5招：开</button>
       </div>
 
@@ -300,7 +301,8 @@ uniform float uWinStr;
 uniform float uNightAmt;
 uniform float uTime;
 uniform int uMode;
-uniform vec4 uSkillLight; // xy = uv, z = intensity, w = colorId (0=gold, 1=cyan, 2=starburst)
+uniform vec4 uSkillLight;
+uniform float uWindOn; // xy = uv, z = intensity, w = colorId (0=gold, 1=cyan, 2=starburst)
 
 const float DATUM = 0.22;
 
@@ -331,14 +333,79 @@ float leafDapple(vec2 p) {
 }
 
 void main() {
-  vec3 alb   = texture2D(uAlbedo, vUv).rgb;
+  vec3 alb0  = texture2D(uAlbedo, vUv).rgb;
   vec3 ctrl0 = sampleCtrl(vUv);
   float h0   = ctrl0.r;
   float fol0 = ctrl0.g;
   float winM = ctrl0.b;
 
-  if (uMode == 1) { gl_FragColor = vec4(alb, 1.0); return; }
+  if (uMode == 1) { gl_FragColor = vec4(alb0, 1.0); return; }
   if (uMode == 2) { gl_FragColor = vec4(ctrl0, 1.0); return; }
+
+  // === Living Environment Motion: Tree Canopy Sway + Meadow Grass Gust + Brook Flow + Cloud Drift ===
+  vec3 alb = alb0;
+  float windSheen = 0.0;
+  float waterSpark = 0.0;
+  float cloudDim = 1.0;
+  if (uWindOn > 0.5) {
+    vec2 px2uv = 1.0 / uTexSize;
+    float gustWave = sin(vUv.x * 5.2 - vUv.y * 3.1 - uTime * 1.15);
+    float gust = 0.38 + 0.62 * pow(0.5 + 0.5 * gustWave, 1.8);
+
+    // 1) Tree Canopy Wind Sway (driven strictly by G canopy mask; trunk/roof/bridge stay 0.00px rock-solid!)
+    float canopyW = smoothstep(0.14, 0.78, fol0);
+    if (canopyW > 0.01) {
+      float tSw1 = sin(uTime * 1.45 + vUv.y * 9.5 + vUv.x * 6.0);
+      float tSw2 = cos(uTime * 2.35 - vUv.x * 14.0 + vUv.y * 11.0);
+      vec2 cOffPx = vec2((tSw1 * 1.45 + tSw2 * 0.55) * (0.65 + 0.45 * gust),
+                         (tSw2 * 0.55 + sin(uTime * 1.1 + vUv.x * 7.0) * 0.35)) * canopyW;
+      vec2 uvC = vUv + cOffPx * px2uv;
+      float folC = sampleCtrl(uvC).g;
+      alb = mix(alb0, texture2D(uAlbedo, uvC).rgb, canopyW * smoothstep(0.08, 0.35, folC));
+    }
+
+    // 2) Meadow Grass & Wildflower Breeze (strictly flat DATUM meadow green — excludes road, stone, bridge, wagon, tent, water!)
+    float isFlatGround = smoothstep(DATUM - 0.014, DATUM - 0.002, h0) * (1.0 - smoothstep(DATUM + 0.014, DATUM + 0.032, h0));
+    float isMeadowCol  = smoothstep(0.075, 0.16, alb0.g - alb0.b) * smoothstep(-0.07, 0.03, alb0.g - alb0.r);
+    float hNbMax = max(max(sampleH(vUv + vec2(3.0, 0.0)*px2uv), sampleH(vUv - vec2(3.0, 0.0)*px2uv)),
+                       max(sampleH(vUv + vec2(0.0, 3.0)*px2uv), sampleH(vUv - vec2(0.0, 3.0)*px2uv)));
+    float hNbMin = min(min(sampleH(vUv + vec2(3.0, 0.0)*px2uv), sampleH(vUv - vec2(3.0, 0.0)*px2uv)),
+                       min(sampleH(vUv + vec2(0.0, 3.0)*px2uv), sampleH(vUv - vec2(0.0, 3.0)*px2uv)));
+    float safeFlat = (1.0 - smoothstep(DATUM + 0.025, DATUM + 0.055, hNbMax)) * smoothstep(DATUM - 0.028, DATUM - 0.008, hNbMin);
+    float grassW = isFlatGround * isMeadowCol * safeFlat * (1.0 - canopyW);
+    if (grassW > 0.01) {
+      float bladeOsc = sin(vUv.x * 78.0 + vUv.y * 54.0 - uTime * 3.2) * 0.65
+                     + cos(vUv.x * 42.0 - vUv.y * 66.0 + uTime * 2.1) * 0.35;
+      vec2 gOffPx = vec2((0.55 * gust + 0.85 * bladeOsc * gust), bladeOsc * 0.35 * gust) * grassW;
+      vec2 uvG = vUv + gOffPx * px2uv;
+      vec3 albG = texture2D(uAlbedo, uvG).rgb;
+      float targetGreen = smoothstep(0.05, 0.14, albG.g - albG.b);
+      alb = mix(alb, albG, grassW * targetGreen * 0.85);
+      windSheen = grassW * pow(gust, 1.5) * (0.5 + 0.5 * bladeOsc) * 0.055 * uDirWeight;
+    }
+
+    // 3) Shallow Brook Gentle Flow & Sunlit Water Shimmer (strictly recessed water pixels, excludes stones & banks!)
+    float isRecessed = 1.0 - smoothstep(DATUM - 0.036, DATUM - 0.012, h0);
+    float isAquaHue  = smoothstep(-0.01, 0.05, alb0.b - alb0.r) + smoothstep(0.72, 0.86, min(alb0.g, alb0.b));
+    float waterW = isRecessed * clamp(isAquaHue, 0.0, 1.0) * (1.0 - canopyW);
+    if (waterW > 0.01) {
+      float w1 = sin(vUv.y * 125.0 + vUv.x * 48.0 - uTime * 2.6);
+      float w2 = cos(vUv.y * 82.0 - vUv.x * 95.0 - uTime * 1.9);
+      vec2 wOffPx = vec2(w1 * 0.95 + w2 * 0.55, (w2 * 0.75 - 0.35)) * waterW;
+      vec2 uvW = vUv + wOffPx * px2uv;
+      float hW = sampleH(uvW);
+      float safeW = 1.0 - smoothstep(DATUM - 0.025, DATUM - 0.008, hW);
+      alb = mix(alb, texture2D(uAlbedo, uvW).rgb, waterW * safeW * 0.82);
+      float sp = pow(max(0.0, 0.5 + 0.5 * sin(vUv.y * 160.0 - uTime * 3.4 + sin(vUv.x * 75.0) * 1.8)), 5.0);
+      waterSpark = waterW * sp * 0.08 * uDirWeight;
+    }
+
+    // 4) Soft Drifting Daytime Cloud Veil (gentle 8% moving sunlight dappling across the valley)
+    float cl1 = sin(vUv.x * 3.1 - uTime * 0.065 + sin(vUv.y * 2.4 + uTime * 0.03) * 0.9);
+    float cl2 = cos(vUv.y * 3.7 + vUv.x * 1.9 - uTime * 0.052);
+    float clMask = smoothstep(0.32, 0.92, 0.5 + 0.32 * cl1 + 0.24 * cl2);
+    cloudDim = 1.0 - clMask * 0.085 * uDirWeight;
+  }
 
   float hAbove = max(0.0, h0 - DATUM);
   // Shallow water surface mask (h0 < DATUM - 0.015 or distinct cyan stream hue at low elevation)
@@ -432,7 +499,7 @@ void main() {
 
   float shadowVis = 1.0 - clamp(shadow * uShStr, 0.0, 1.0);
   vec3 directTerm = uSunDirect * surfShade * shadowVis;
-  vec3 col = alb * (uSkyAmb + directTerm) * contactAO;
+  vec3 col = alb * (uSkyAmb + directTerm * cloudDim) * contactAO + alb * (windSheen * shadowVis) + vec3(0.85, 0.96, 1.0) * (waterSpark * shadowVis);
 
   // Subtle animated sunlit stream sky-glint shimmer on shallow water (prevents flat dead grey stream at dusk!)
   if (onWater > 0.05) {
@@ -1203,6 +1270,12 @@ slider.oninput = () => { hour = parseFloat(slider.value); playing = false; docum
 shSlider.oninput = () => { shMult = parseFloat(shSlider.value); document.getElementById("shVal").textContent = shMult.toFixed(2) + "×"; };
 
 function setHour(h) { hour = h; slider.value = h; playing = false; document.getElementById("playBtn").textContent = "▶ 自动昼夜流转"; }
+let windOn = true;
+function toggleWind() {
+  windOn = !windOn;
+  const b = document.getElementById("windBtn");
+  if (b) { b.classList.toggle("active", windOn); b.textContent = windOn ? "🍃 微风/流水：开" : "🍃 微风/流水：关"; }
+}
 function togglePlay() { playing = !playing; document.getElementById("playBtn").textContent = playing ? "⏸ 暂停流转" : "▶ 自动昼夜流转"; }
 function setSpeed(s) {
   playSpeed = s;
@@ -1231,6 +1304,7 @@ if (qs.has("h")) { hour = parseFloat(qs.get("h")); slider.value = hour; }
 if (qs.has("mode")) { setMode(parseInt(qs.get("mode"))); }
 if (qs.has("fire") && qs.get("fire") === "0") { toggleFire(); }
 if (qs.has("combat") && qs.get("combat") === "0") { toggleCombat(); }
+if (qs.has("wind") && qs.get("wind") === "0") { toggleWind(); }
 if (qs.has("preview")) {
   frozenPreviewSkill = {
     sk: qs.get("preview"),
@@ -1300,6 +1374,7 @@ function loop(now) {
   gl.uniform1f(uLoc("uTime"), tSec);
   gl.uniform1i(uLoc("uMode"), viewMode);
   gl.uniform4fv(uLoc("uSkillLight"), skillLight);
+  gl.uniform1f(uLoc("uWindOn"), windOn ? 1.0 : 0.0);
   gl.drawArrays(gl.TRIANGLES, 0, 6);
 
   renderCombatOverlay(p, tSec);
