@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>星陨纪行 v4.6 — EM-V2-01 翡翠溪谷四区连通实机</title>
+<title>星陨纪行 v4.7 — EM-V2-01 翡翠溪谷四区连通实机</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -1197,7 +1197,7 @@ function drawLitMob(sp, x, y, sz, facing, rgb, hitFlash) {
 
 // === Zero-Jelly Rooted Hand-Painted Watercolor Grass & Wildflower Tufts (24h-Lit, Root=0.00px Fixed!) ===
 const tuftImg = new Image();
-tuftImg.src = "./grass_tufts_v44.png?v=46";
+tuftImg.src = "./grass_tufts_v44.png?v=47";
 const tuftLitCanvas = document.createElement("canvas");
 tuftLitCanvas.width = 512; tuftLitCanvas.height = 128;
 const tuftLitCtx = tuftLitCanvas.getContext("2d");
@@ -1633,13 +1633,13 @@ function loop(now) {
 }
 
 const ZONE_CFG = {
-  nw: { title: "EM-V2-NW · 叠泉水车磨坊", coord: "(0,0) NW", alb: "./em_v2_nw_albedo.jpg?v=46", ctrl: "./em_v2_nw_ctrl_rgb.png?v=46",
+  nw: { title: "EM-V2-NW · 叠泉水车磨坊", coord: "(0,0) NW", alb: "./em_v2_nw_albedo.jpg?v=47", ctrl: "./em_v2_nw_ctrl_rgb.png?v=47",
         hasFire: true, campUV: [0.475, 0.815], hero: [185, 760], gob: [320, 765], sli: [380, 790] },
-  ne: { title: "EM-V2-NE · 星纹古碑林坪", coord: "(1,0) NE", alb: "./em_v2_ne_albedo.jpg?v=46", ctrl: "./em_v2_ne_ctrl_rgb.png?v=46",
+  ne: { title: "EM-V2-NE · 星纹古碑林坪", coord: "(1,0) NE", alb: "./em_v2_ne_albedo.jpg?v=47", ctrl: "./em_v2_ne_ctrl_rgb.png?v=47",
         hasFire: false, campUV: [0.5, 0.5], hero: [220, 725], gob: [360, 730], sli: [425, 755] },
-  sw: { title: "EM-V2-SW · 苔藓石拱桥驿", coord: "(0,1) SW", alb: "./em_v2_sw_albedo.jpg?v=46", ctrl: "./em_v2_sw_ctrl_rgb.png?v=46",
+  sw: { title: "EM-V2-SW · 苔藓石拱桥驿", coord: "(0,1) SW", alb: "./em_v2_sw_albedo.jpg?v=47", ctrl: "./em_v2_sw_ctrl_rgb.png?v=47",
         hasFire: false, campUV: [0.7244, 0.2242], hero: [425, 748], gob: [555, 745], sli: [615, 768] },
-  se: { title: "EM-V2-SE · 古井商道岔口", coord: "(1,1) SE", alb: "./em_v2_se_albedo.jpg?v=46", ctrl: "./em_v2_se_ctrl_rgb.png?v=46",
+  se: { title: "EM-V2-SE · 古井商道岔口", coord: "(1,1) SE", alb: "./em_v2_se_albedo.jpg?v=47", ctrl: "./em_v2_se_ctrl_rgb.png?v=47",
         hasFire: false, campUV: [0.5, 0.5], hero: [195, 650], gob: [340, 655], sli: [405, 680] },
 };
 const SPOT_CFG = {
