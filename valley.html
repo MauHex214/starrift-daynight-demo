@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>星陨纪行 v5.2 — EM-V2-01 翡翠溪谷四区连通实机</title>
+<title>星陨纪行 v5.3 — EM-V2-01 翡翠溪谷四区连通实机</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -269,7 +269,7 @@
       </div>
 
       <div class="note">
-        <b>EM-V2-01 翡翠溪谷 · 四区统一风场活生态实机（v5.2）</b>：全图接入<b>单一山谷风场（西北→东南阵风波，约 5.4 秒呼吸节律）</b>——<b>树冠整朵轮廓顺风轻倾（树顶摆幅大、树干 `0 px` 稳固）</b>、地面斑驳树影、草坪光影风浪、原画野花与草尖微摆（<code>sr_grasstip_mask</code>）、飘浮花瓣加速、瀑布水雾与营火火星全部共享同一阵风相位与风向。
+        <b>EM-V2-01 翡翠溪谷 · 四区统一风场零果冻终版（v5.3）</b>：单一山谷风场（西北→东南，约 5.4 秒呼吸节律）同步驱动<b>树叶柔和呼吸与光影微颤（白桦枝干与外轮廓 0 px 零白边、零果冻）</b>、<b>地面斑驳树影摇曳</b>、草坪阳光风浪、原画花草尖微摆、飘浮花瓣加速、单向瀑布溪流与夜间营火火星。
       </div>
     </div>
   </div>
@@ -375,29 +375,24 @@ void main() {
     vec2 px2uv = 1.0 / uTexSize;
     float gust = evalValleyGust(vUv, uTime);
 
-    // 1) Tree Canopy SILHOUETTE-MOVING Wind Lean + Leaf Flutter (outer crown outline truly sways ESE ~3.6px at treetops, trunks 0.00px!)
-    float tFlut1 = sin(uTime * 2.25 + vUv.y * 8.5 + vUv.x * 6.0);
-    float tFlut2 = cos(uTime * 3.30 - vUv.x * 13.0 + vUv.y * 10.0);
-    // Compute candidate canopy shift FIRST so downwind outer silhouette pixels (where fol0=0 but shifted uvC hits foliage!) move outward!
-    float swayAmp = 3.35 * gust + (tFlut1 * 0.80 + tFlut2 * 0.35) * (0.35 + 0.65 * gust);
-    vec2 candOff = vec2(-swayAmp, -(0.85 * gust + tFlut2 * 0.35 * (0.35 + 0.65 * gust)));
-    vec2 uvC0 = vUv + candOff * px2uv;
-    vec3 ctrlC = sampleCtrl(uvC0);
-    float folC = ctrlC.g;
-    float canopyHit = max(fol0, folC);
-    float canopyW = smoothstep(0.14, 0.68, canopyHit);
-    if (canopyW > 0.02) {
-      // Weight sway smoothly by canopy elevation so treetops lean further than lower boughs near the rigid trunk!
-      float hCan = max(h0, ctrlC.r);
-      float elevW = clamp((hCan - DATUM - 0.08) / 0.38, 0.40, 1.0);
-      vec2 uvC = vUv + candOff * (canopyW * elevW) * px2uv;
-      vec3 ctrlS = sampleCtrl(uvC);
-      // Guard: never pull a tall non-foliage solid wall/roof/obelisk into the canopy's upwind edge!
-      float isSolidWall = smoothstep(DATUM + 0.08, DATUM + 0.16, ctrlS.r) * (1.0 - smoothstep(0.08, 0.30, ctrlS.g));
-      float safeMix = canopyW * (1.0 - isSolidWall);
-      alb = mix(alb0, texture2D(uAlbedo, uvC).rgb, safeMix);
-      // Subtle sunlit leaf-turning shimmer as upper crown leaves lean in the gust
-      windSheen += safeMix * (gust - 0.32) * 0.085 * (0.35 + 0.65 * uDirWeight);
+    // 1) Tree Canopy Clean Leaf-Only Micro-Rustle & Sunlit Leaf Shimmer (ZERO outer white halo, ZERO jelly, birch branches 0.00px rigid!)
+    //    Cohesive low-freq per-tree phase + strict interior leaf gating (fol0 * folC * isLeafCol) so trunks, bark branches & silhouette NEVER smear or double-outline!
+    float canopyW = smoothstep(0.24, 0.78, fol0);
+    float isLeafCol = smoothstep(0.055, 0.14, alb0.g - alb0.b);
+    float leafW = canopyW * isLeafCol;
+    if (leafW > 0.02) {
+      float treeSway = sin(uTime * 1.45 + vUv.x * 1.8 + vUv.y * 1.2);
+      vec2 cOffPx = vec2(-(1.15 * gust + 0.35 * treeSway * (0.4 + 0.6 * gust)),
+                         -(0.32 * gust)) * leafW;
+      vec2 uvC = vUv + cOffPx * px2uv;
+      vec3 albC = texture2D(uAlbedo, uvC).rgb;
+      float folC = sampleCtrl(uvC).g;
+      float tgtLeaf = smoothstep(0.055, 0.14, albC.g - albC.b);
+      float safeMix = leafW * smoothstep(0.35, 0.78, folC) * tgtLeaf;
+      alb = mix(alb0, albC, safeMix);
+      // Natural sunlit leaf-turning shimmer sweeping across leaves in exact sync with ground dapple shadows & petals!
+      float leafGlint = 0.6 + 0.4 * sin(vUv.x * 42.0 + vUv.y * 34.0 - uTime * 2.8);
+      windSheen += safeMix * (gust - 0.30) * 0.115 * leafGlint * (0.35 + 0.65 * uDirWeight);
     }
 
     // 2) Native Painted Flower & Grass-Blade Tip Sway (locked to exact same ESE gust front as trees above!)
