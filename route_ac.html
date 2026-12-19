@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合架构 v2 · Retina 静图（A）× Omni 1.2 Flash 动态遮罩（C）× 24h 实时光影</title>
+<title>A+C 混合架构 v3 · 静物走 A（建筑/石碑/破损水车/土路）× 活物走 C（全树林/花草/瀑布溪流）</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -36,20 +36,20 @@
   </div>
   <div class="panel">
     <div>
-      <span class="badge">A + C 混合架构 v2 · 光影校色与遮罩修正版</span>
-      <h2 style="margin-top:6px;" id="zTitle">NW · 水车与双瀑（86.1% 静图 A + 13.9% 视频 C）</h2>
-      <div class="sub">静态建筑、土路、石碑与平地全部取 <b>Retina 原画静图 A</b>；水车、瀑布、白桦树冠与飘叶通过<b>自动柔边动态遮罩 + YUV 校色</b>透出 <b>Omni 1.2 Flash</b> 原生动态，再统一走 24h 实时昼夜着色器。</div>
+      <span class="badge">A + C 混合架构 v3 · 静物 A / 全生态 C 分工版</span>
+      <h2 style="margin-top:6px;" id="zTitle">NE · 全林白桦橡树与花海（20.7% 静物 A + 79.3% 活物 C）</h2>
+      <div class="sub">严格按<b>静/动语义分工</b>：磨坊、破损静止水车、石碑、石块、营火石圈与土路全部取 <b>Retina 原画静图 A</b>；全部乔木、灌木、草地野花、瀑布与溪流透出 <b>Omni 1.2 Flash</b> 8s 闭环动态，再统一过 24h 实时光影着色器。</div>
       <div class="status" id="vidStatus" style="margin-top:4px;">视频加载中...</div>
     </div>
 
     <div class="row">
-      <button class="zbtn active" data-z="nw" onclick="setZ('nw')">🎡 NW 刚体水车磨坊</button>
-      <button class="zbtn" data-z="ne" onclick="setZ('ne')">🌿 NE 白桦飘叶花海</button>
+      <button class="zbtn active" data-z="ne" onclick="setZ('ne')">🌿 NE 全林花海（新片）</button>
+      <button class="zbtn" data-z="nw" onclick="setZ('nw')">🏚️ NW 破损水车与双瀑</button>
     </div>
 
     <div class="stat-grid">
-      <div class="stat"><b id="sRatio">86.1% A / 13.9% C</b><span>静动面积占比</span></div>
-      <div class="stat"><b id="sSize">747 KB（iOS 8s HEVC）</b><span>实测遮罩编码包体</span></div>
+      <div class="stat"><b id="sRatio">20.7% A / 79.3% C</b><span>静物 A / 活物 C 占比</span></div>
+      <div class="stat"><b id="sSize">683 KB（iOS 8s HEVC）</b><span>实测遮罩编码包体</span></div>
     </div>
 
     <div class="ctrl">
@@ -73,10 +73,10 @@
     </div>
 
     <div class="note">
-      <b>v2 两项修正说明</b>：<br>
-      • <b>画面发白已修正</b>：将此前临时偏亮偏蓝的光照表（正午叠加 <code>1.19×</code>）与缺失的 <code>contactAO</code> / 高光柔肩压限，1:1 同步回 <code>valley.html</code> 标定的 19 段暖阳光照曲线，<code>NW</code> 与 <code>NE</code> 均恢复原画手绘水彩饱和度。<br>
-      • <b>水车遮罩重影已修正</b>：此前磨坊墙保护框多盖到了水车右半圈，导致静止水车半透明叠在转动视频上；现已改为水车整圈 <code>100%</code> 纯视频（仅紧邻磨坊墙面保持静图 A）。<br>
-      • 提示：切换到 <b>“🎞️ 纯 C 原片”</b> 细看水车内辐条仍可见 AI 视频做 8s 闭环旋转时的轻微虚化，而 <code>NE</code> 树冠飘叶与 <code>NW</code> 瀑布流水等有机动态则非常自然。
+      <b>v3 架构分工实测说明</b>：<br>
+      • <b>NE（已换装全植被新片）</b>：不仅 4 棵白桦，连左上暗绿橡树、背景树林、路边全部白黄野花丛与高草都同频随风轻摇；石碑、立石、石阶与土路 <code>100%</code> 保持 Retina 静图 A 纹丝不动，实测 8s HEVC 仅 <b>683 KB</b>。<br>
+      • <b>NW（已切回破损静止水车）</b>：磨坊、生苔破损水车、石墩与营火石圈全部归入静图 A，瀑布、溪流与周围树木花草归入动态 C（若再传一次破损水车底图到 Flow 补跑全植被提示词，NW 树木花草律动也会和 NE 同级）。<br>
+      • 点 <b>“🎭 看动态遮罩”</b> 可直接核对绿色（C 活物）与暗红（A 静物）的边界划分。
     </div>
   </div>
 </div>
@@ -308,12 +308,12 @@ function evalLight(hRaw) {
 }
 
 const ZCFG = {
-  nw: { title: "NW · 水车与双瀑（86.1% 静图 A + 13.9% 视频 C）", ratio: "86.1% A / 13.9% C", size: "747 KB（iOS 8s HEVC）",
-        vid: "./route_ac/nw_omni_web.mp4?v=2", sta: "./route_c/nw_static_916.jpg?v=2", ctrl: "./route_c/nw_ctrl_916.png?v=2", mask: "./route_ac/nw_motion_mask.png?v=2", gain: [1.0101, 1.0061, 0.9890] },
-  ne: { title: "NE · 白桦飘叶与野花（79.4% 静图 A + 20.6% 视频 C）", ratio: "79.4% A / 20.6% C", size: "427 KB（iOS 8s HEVC）",
-        vid: "./route_ac/ne_omni_web.mp4?v=2", sta: "./route_c/ne_static_916.jpg?v=2", ctrl: "./route_c/ne_ctrl_916.png?v=2", mask: "./route_ac/ne_motion_mask.png?v=2", gain: [1.0127, 1.0093, 0.9749] },
+  ne: { title: "NE · 全林白桦橡树与花海（20.7% 静物 A + 79.3% 活物 C）", ratio: "20.7% A / 79.3% C", size: "683 KB（iOS 8s HEVC）",
+        vid: "./route_ac/ne_omni_web.mp4?v=3", sta: "./route_c/ne_static_916.jpg?v=3", ctrl: "./route_c/ne_ctrl_916.png?v=3", mask: "./route_ac/ne_motion_mask.png?v=3", gain: [0.9327, 0.9389, 0.9687] },
+  nw: { title: "NW · 破损静止水车与全林双瀑（25.8% 静物 A + 74.2% 活物 C）", ratio: "25.8% A / 74.2% C", size: "~700 KB（iOS 8s HEVC）",
+        vid: "./route_ac/nw_omni_web.mp4?v=3", sta: "./route_ac/nw_static_broken_916.jpg?v=3", ctrl: "./route_c/nw_ctrl_916.png?v=3", mask: "./route_ac/nw_motion_mask.png?v=3", gain: [1.0101, 1.0061, 0.9890] },
 };
-let curZ = "nw", hour = 15.0, playHr = false, mode = 0;
+let curZ = "ne", hour = 15.0, playHr = false, mode = 0;
 const bank = {};
 
 function mkTex() {
@@ -405,7 +405,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 updateHrUI();
-setZ("nw");
+setZ("ne");
 requestAnimationFrame(loop);
 </script>
 </body>
