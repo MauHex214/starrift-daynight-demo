@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合架构 v17 · 翡翠溪谷全四区（消除树缘双轮廓重影 · 纯净高冠受影）</title>
+<title>A+C 混合架构 v18 · 翡翠溪谷全四区（消除树缘双轮廓重影 · 纯净高冠受影）</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -36,7 +36,7 @@
   </div>
   <div class="panel">
     <div>
-      <span class="badge">翡翠溪谷 EM-V2-01 全四区 · v17 零重影纯净树影版</span>
+      <span class="badge">翡翠溪谷 EM-V2-01 全四区 · v18 零重影纯净树影版</span>
       <h2 style="margin-top:6px;" id="zTitle">NW · 深栗瓦顶磨坊双瀑（全 3:4 · Gate 7 PASS · 365 KB）</h2>
       <div class="sub">四区底图与合流视频全部在源头通过 <b>Gate 7 母版忠实度硬门控（4/4 PASS）</b>，着色器恢复 <b>100% 零校色补丁（Tint=1.0 / Sat=1.0）</b>；全四区 iOS 8s HEVC 合计仅 <b>1.82 MB</b>！</div>
       <div class="status" id="vidStatus" style="margin-top:4px;">视频加载中...</div>
@@ -199,7 +199,7 @@ void main() {
   //   Tall green canopy leaves (canopyLeaf) receive shadows at their own local canopy peak height (folMaxR)
   //   and suppress residual self-foliage shadow, while brown/white trunks and low bushes stay naturally shaded!
   // - Inside the narrow 5px outer rim (inRim = fol0 * (1 - folMin)), classify exposed background/meadow strictly
-  //   from the CURRENT live frame `alb` (no staAlb!): pale blue-grey mist (isPaleBg) or warm bright meadow grass
+  //   from the CURRENT live frame alb (no staAlb!): pale blue-grey mist (isPaleBg) or warm bright meadow grass
   //   around oak zones (isExposedMeadow) drops cleanly back to DATUM so peak-sway frames have ZERO bright crescent gap!
   vec2 d5 = 5.0 / uTexSize, d3 = 3.5 / uTexSize, d12 = 12.0 / uTexSize;
   float folMin = fol0, folMax = fol0, folMaxR = h0;
@@ -377,16 +377,16 @@ function evalLight(hRaw) {
 const ZCFG = {
   nw: { id: 0, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [1.0, 1.0, 1.0], sat: 1.00,
         title: "NW · 深栗瓦顶磨坊双瀑（全 3:4 · 零亮缝 · 365 KB）", ratio: "23% A / 66% Omni / 11% Veo", size: "365 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/nw_3layer_34_web.mp4?v=17", sta: "./route_ac/nw_static_34.jpg?v=17", ctrl: "./route_ac/nw_ctrl_dome_34.png?v=17", mask: "./route_ac/nw_motion_mask_34.png?v=17", tip: "./route_ac/nw_tip_34.png?v=17", gain: [1.0, 1.0, 1.0] },
+        vid: "./route_ac/nw_3layer_34_web.mp4?v=18", sta: "./route_ac/nw_static_34.jpg?v=18", ctrl: "./route_ac/nw_ctrl_dome_34.png?v=18", mask: "./route_ac/nw_motion_mask_34.png?v=18", tip: "./route_ac/nw_tip_34.png?v=18", gain: [1.0, 1.0, 1.0] },
   ne: { id: 1, precomp: 1, w: 540, h: 960, sw: 396, sh: 704, tint: [1.0, 1.0, 1.0], sat: 1.00,
         title: "NE · 全林橡树白桦花海（零重影纯净树影 · 567 KB）", ratio: "20.7% A / 79.3% C", size: "567 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/ne_omni_web.mp4?v=17", sta: "./route_c/ne_static_916.jpg?v=17", ctrl: "./route_ac/ne_ctrl_dome_916.png?v=17", mask: "./route_ac/ne_motion_mask.png?v=17", tip: "./route_ac/ne_tip_916.png?v=17", gain: [1.0, 1.0, 1.0] },
+        vid: "./route_ac/ne_omni_web.mp4?v=18", sta: "./route_c/ne_static_916.jpg?v=18", ctrl: "./route_ac/ne_ctrl_dome_916.png?v=18", mask: "./route_ac/ne_motion_mask.png?v=18", tip: "./route_ac/ne_tip_916.png?v=18", gain: [1.0, 1.0, 1.0] },
   sw: { id: 2, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [1.0, 1.0, 1.0], sat: 1.00,
         title: "SW · 石桥溪流（全 3:4 · 零重影纯净树影 · 501 KB）", ratio: "74% A / 8% Omni / 18% Veo", size: "501 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/sw_3layer_web.mp4?v=17", sta: "./route_ac/sw_static_34.jpg?v=17", ctrl: "./route_ac/sw_ctrl_dome_34.png?v=17", mask: "./route_ac/sw_motion_mask.png?v=17", tip: "./route_ac/sw_tip_34.png?v=17", gain: [1.0, 1.0, 1.0] },
+        vid: "./route_ac/sw_3layer_web.mp4?v=18", sta: "./route_ac/sw_static_34.jpg?v=18", ctrl: "./route_ac/sw_ctrl_dome_34.png?v=18", mask: "./route_ac/sw_motion_mask.png?v=18", tip: "./route_ac/sw_tip_34.png?v=18", gain: [1.0, 1.0, 1.0] },
   se: { id: 3, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [1.0, 1.0, 1.0], sat: 1.00,
         title: "SE · 古井岔路（全 3:4 · 零重影纯净树影 · 388 KB）", ratio: "33% A / 67% Omni", size: "388 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/se_2layer_web.mp4?v=17", sta: "./route_ac/se_static_34.jpg?v=17", ctrl: "./route_ac/se_ctrl_dome_34.png?v=17", mask: "./route_ac/se_motion_mask.png?v=17", tip: "./route_ac/se_tip_34.png?v=17", gain: [1.0, 1.0, 1.0] },
+        vid: "./route_ac/se_2layer_web.mp4?v=18", sta: "./route_ac/se_static_34.jpg?v=18", ctrl: "./route_ac/se_ctrl_dome_34.png?v=18", mask: "./route_ac/se_motion_mask.png?v=18", tip: "./route_ac/se_tip_34.png?v=18", gain: [1.0, 1.0, 1.0] },
 };
 let curZ = "nw", hour = 15.0, playHr = false, mode = 0;
 const bank = {};
