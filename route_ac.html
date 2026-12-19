@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合架构 v23 · 翡翠溪谷全四区（2–3 级轻风统一风力标定 · 灌木与花草同步视频阵风包络）</title>
+<title>A+C 混合架构 v24 · 翡翠溪谷全四区（大树 / 灌木 / 花草物理分层摆幅精调）</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -36,9 +36,9 @@
   </div>
   <div class="panel">
     <div>
-      <span class="badge">翡翠溪谷 EM-V2-01 全四区 · v23 统一 2–3 级轻风标定版</span>
+      <span class="badge">翡翠溪谷 EM-V2-01 全四区 · v24 物理分层风力精调版</span>
       <h2 style="margin-top:6px;" id="zTitle">NW · 深栗瓦顶磨坊双瀑（全 3:4 · Gate 7 PASS · 365 KB）</h2>
-      <div class="sub">四区底图与合流视频全部在源头通过 <b>Gate 7 母版忠实度硬门控（4/4 PASS）</b>，着色器恢复 <b>100% 零校色补丁（Tint=1.0 / Sat=1.0）</b>；全四区 iOS 8s HEVC 合计仅 <b>1.82 MB</b>！</div>
+      <div class="sub">四区底图与合流视频全部在源头通过 <b>Gate 7 母版忠实度硬门控（4/4 PASS）</b>，着色器恢复 <b>100% 零校色补丁（Tint=1.0 / Sat=1.0）</b>；全四区 iOS 8s HEVC 合计仅 <b>1.85 MB</b>！</div>
       <div class="status" id="vidStatus" style="margin-top:4px;">视频加载中...</div>
     </div>
 
@@ -77,9 +77,10 @@
     </div>
 
     <div class="note">
-      <b>v23 统一风力标定说明（大树 / 灌木 / 野花按近地风速剖面与视频实时阵风同步）</b>：<br>
-      • <b>风力一致化标定</b>：以视频中大树真实的 <code>2–3</code> 级轻风（高空受风 <code>±2–4 px</code>、慢周期 <code>3.5–4.5 s</code>、带间歇平息）为基准，按近地边界层风速递减把低矮灌木从 <code>±2.35 px</code> 回调至 <b><code>±1.25 px</code></b>，把 <code>5–10 px</code> 细碎野花从 <code>±1.55 px / 2.35 rad/s</code> 回调至 <b><code>±0.95 px / 1.65 rad/s</code></b>。<br>
-      • <b>同频阵风包络（<code>uGust</code>）</b>：按 <code>vid.currentTime</code> 实时驱动各区实测的 8 秒大树阵风包络，大树起风时灌木与野花同步轻摇、大树平息时灌木与野花同步回落到 <code>0.16×</code> 柔和呼吸。
+      <b>v24 物理分层风力精调说明（大树 / 灌木 / 野花按力臂与近地风速分级）</b>：<br>
+      • <b>高大乔木（Omni 视频）</b>：维持 <code>2–4 px</code>（约树高 <code>2%</code>，慢周期 <code>3.5–4.5 s</code>）自然轻摆。<br>
+      • <b>野花草尖（<code>uTipMask.r</code>）</b>：调至 <b><code>±1.75 px / 1.95 rad/s</code></b>（约草高 <code>25%</code> 的轻快弯折，一眼可读且严守 <code>2.3 px</code> 2D 防果冻上限）。<br>
+      • <b>低矮灌木（<code>uTipMask.b</code>）</b>：调至 <b><code>±1.65 px</code></b>，阵风平息底限由 <code>0.16</code> 提至 <b><code>0.38</code></b>，既随大树阵风起伏又避免回落时停死。
     </div>
   </div>
 </div>
@@ -154,15 +155,15 @@ void main() {
   float bushW = tipData.b;
   vec2 flowerUv = vUv;
   if ((tipW > 0.02 || bushW > 0.02) && uMode != 2) {
-    float spatialWave = 0.72 + 0.28 * sin(uTime * 0.92 - (vUv.x * 3.2 + vUv.y * 2.0));
-    float env = mix(0.16, 1.0, uGust) * spatialWave;
+    float spatialWave = 0.78 + 0.22 * sin(uTime * 0.95 - (vUv.x * 3.2 + vUv.y * 2.0));
+    float env = mix(0.38, 1.0, uGust) * spatialWave;
     float ph = tipData.g * 6.2831 + vUv.x * 16.0 + vUv.y * 12.0;
-    float sway = (0.38 + 0.62 * sin(uTime * 1.65 + ph)) * env * tipW;
-    float bGust = sin(uTime * 0.95 - (vUv.x * 3.0 + vUv.y * 2.0));
-    float bFlut = sin(uTime * 1.75 + vUv.x * 22.0 + vUv.y * 16.0) * 0.45 + cos(uTime * 1.38 - vUv.x * 17.0 + vUv.y * 20.0) * 0.30;
+    float sway = (0.35 + 0.65 * sin(uTime * 1.95 + ph)) * env * tipW;
+    float bGust = sin(uTime * 1.05 - (vUv.x * 3.0 + vUv.y * 2.0));
+    float bFlut = sin(uTime * 1.85 + vUv.x * 22.0 + vUv.y * 16.0) * 0.45 + cos(uTime * 1.42 - vUv.x * 17.0 + vUv.y * 20.0) * 0.30;
     float swayBx = (0.68 * bGust + 0.32 * bFlut) * env * bushW;
-    float swayBy = (0.24 * cos(uTime * 1.25 + vUv.x * 14.0) + 0.16 * bFlut) * env * bushW;
-    vec2 offPx = vec2(sway * 0.95 + swayBx * 1.25, sway * 0.28 + swayBy * 0.38);
+    float swayBy = (0.24 * cos(uTime * 1.30 + vUv.x * 14.0) + 0.16 * bFlut) * env * bushW;
+    vec2 offPx = vec2(sway * 1.75 + swayBx * 1.65, sway * 0.48 + swayBy * 0.48);
     flowerUv = clamp(vUv - offPx / uTexSize, vec2(0.001), vec2(0.999));
   }
 
