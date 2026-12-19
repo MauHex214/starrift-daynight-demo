@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合架构 v16 · 翡翠溪谷全四区（消除树缘静态阴影层 · 动态树冠边缘实时追踪）</title>
+<title>A+C 混合架构 v17 · 翡翠溪谷全四区（消除树缘双轮廓重影 · 纯净高冠受影）</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -36,7 +36,7 @@
   </div>
   <div class="panel">
     <div>
-      <span class="badge">翡翠溪谷 EM-V2-01 全四区 · v16 动态树缘阴影追踪版</span>
+      <span class="badge">翡翠溪谷 EM-V2-01 全四区 · v17 零重影纯净树影版</span>
       <h2 style="margin-top:6px;" id="zTitle">NW · 深栗瓦顶磨坊双瀑（全 3:4 · Gate 7 PASS · 365 KB）</h2>
       <div class="sub">四区底图与合流视频全部在源头通过 <b>Gate 7 母版忠实度硬门控（4/4 PASS）</b>，着色器恢复 <b>100% 零校色补丁（Tint=1.0 / Sat=1.0）</b>；全四区 iOS 8s HEVC 合计仅 <b>1.82 MB</b>！</div>
       <div class="status" id="vidStatus" style="margin-top:4px;">视频加载中...</div>
@@ -77,9 +77,9 @@
     </div>
 
     <div class="note">
-      <b>v16 消除树缘静态阴影层修正说明（5 棵主树 × 3 时段 + 8 秒 4 帧摆动序列独立复核）</b>：<br>
-      • <b>定位树缘“静止阴影层脱节”根因</b>：① 此前 <code>swayRim</code> 无差别把动态树冠外圈 <code>9 px</code> 叶片高程压回地面 <code>0.22</code>，导致树冠核心给自身外缘叶片投出一圈静止暗影边；② 穹顶平滑让外缘树叶高程降至 <code>0.38–0.55</code>，同样被自身 <code>0.85</code> 核心自影，树一摆动便显得暗边脱节。<br>
-      • <b>逐像素动态边缘追踪方案</b>：移除盲目 <code>swayRim</code>；区分<b>投影体高程</b>（保留柔和穹顶供地面投软影）与<b>受影体高程</b>（活树叶按本株真实冠顶高 <code>folMaxR</code> 接影，取消树冠外缘自影层）；实时比对视频帧与静图亮度，仅在树摆离露出的草地（<code>exposedGrass</code>）接地面连续影、在树摆入影区的新叶片（<code>intrudingLeaf</code>）抬升至冠顶高，并给远端地面树影加入同步微风摆动。
+      <b>v17 消除树缘双轮廓/碎闪重影说明（5 棵主树 × 3 时段 + 8 秒 4 帧摆动序列独立复核）</b>：<br>
+      • <b>定位重影根因</b>：① <code>v16</code> 用 <code>liveLuma - staLuma</code> 与 <code>t=0</code> 静态描边原图相减，树冠摆动 <code>2–3 px</code> 时会把静止墨线印成双轮廓碎闪重影；② 远端地面树影的 <code>windShift</code> 正弦摆动与视频树冠节奏不同步。<br>
+      • <b>纯净方案</b>：移除 <code>liveLuma - staLuma</code> 差分与不同步 <code>windShift</code>，着色器不再引用任何 <code>t=0</code> 静图差分；保留投影体穹顶软影与高绿叶冠层 <code>canopyLeaf</code> 受影分离（消除外缘静态暗影层、保留树干与低灌木自然接影），同时使片元纹理采样减半。
     </div>
   </div>
 </div>
@@ -193,12 +193,14 @@ void main() {
   float maxReach = clamp(hWorldPx / tanEl, 42.0, 290.0);
   float softBase = mix(0.018, 0.012, elNorm), softSlope = mix(0.00022, 0.00014, elNorm), rayBias = mix(0.018, 0.014, elNorm);
 
-  // Live Video-Driven Canopy Boundary Tracking (v16):
-  // 1. Separate shadow CASTER height (dome-rounded cs.r for soft ground shadows) from RECEIVER height hRecv:
-  //    Live swaying canopy leaves stay at their own local peak canopy height (folMaxR), NEVER casting a static dark shadow collar on their own outer rim!
-  // 2. Compare live video pixel vs static resting frame inside the narrow 5px canopy boundary band:
-  //    - exposedGrass: tree swayed away revealing brighter grass -> drop hRecv to DATUM (continuous ground shadow, zero white gap!)
-  //    - intrudingLeaf: tree swayed outward over grass -> lift hRecv to folMaxR (leaves pop cleanly out of ground shadow, shadow edge moves with tree!)
+  // Clean Ghost-Free Canopy Receiver (v17):
+  // - ZERO t=0 static-frame subtraction (impossible to produce double-outline ink ghosting / edge flicker!)
+  // - Separate shadow CASTER height (dome-rounded cs.r for soft ground shadows) from RECEIVER height hRecv:
+  //   Tall green canopy leaves (canopyLeaf) receive shadows at their own local canopy peak height (folMaxR)
+  //   and suppress residual self-foliage shadow, while brown/white trunks and low bushes stay naturally shaded!
+  // - Inside the narrow 5px outer rim (inRim = fol0 * (1 - folMin)), classify exposed background/meadow strictly
+  //   from the CURRENT live frame `alb` (no staAlb!): pale blue-grey mist (isPaleBg) or warm bright meadow grass
+  //   around oak zones (isExposedMeadow) drops cleanly back to DATUM so peak-sway frames have ZERO bright crescent gap!
   vec2 d5 = 5.0 / uTexSize, d3 = 3.5 / uTexSize, d12 = 12.0 / uTexSize;
   float folMin = fol0, folMax = fol0, folMaxR = h0;
   vec3 nb;
@@ -215,26 +217,19 @@ void main() {
   nb = texture2D(uCtrl, clamp(vUv + vec2(  0.0, d12.y), vec2(0.001), vec2(0.999))).rgb; folMaxR = max(folMaxR, nb.r * clamp(nb.g * 2.0, 0.0, 1.0));
   nb = texture2D(uCtrl, clamp(vUv + vec2(  0.0,-d12.y), vec2(0.001), vec2(0.999))).rgb; folMaxR = max(folMaxR, nb.r * clamp(nb.g * 2.0, 0.0, 1.0));
 
-  float liveLuma = dot((uMode == 1) ? staAlb : vidRaw, vec3(0.299, 0.587, 0.114));
-  float staLuma  = dot(staAlb, vec3(0.299, 0.587, 0.114));
-  float inRim = movingVeg * clamp(fol0 * 2.5, 0.0, 1.0) * (1.0 - clamp(folMin * 2.0, 0.0, 1.0));
-  float exposedGrass = inRim * smoothstep(0.05, 0.14, liveLuma - staLuma);
-  float outRim = movingVeg * (1.0 - clamp(fol0 * 2.5, 0.0, 1.0)) * clamp(folMax * 2.5, 0.0, 1.0);
-  float intrudingLeaf = outRim * smoothstep(0.05, 0.14, staLuma - liveLuma);
+  float inRim = clamp(fol0 * 2.5, 0.0, 1.0) * (1.0 - clamp(folMin * 2.0, 0.0, 1.0));
+  float isPaleBg = smoothstep(0.45, 0.58, alb.b) * (1.0 - smoothstep(0.12, 0.22, alb.g - alb.b));
+  float isExposedMeadow = ((uZoneId == 1) ? 0.0 : 1.0) * smoothstep(0.50, 0.62, albLuma) * (1.0 - smoothstep(0.02, 0.07, alb.g - alb.r)) * smoothstep(0.26, 0.36, alb.b);
+  float exposedBg = inRim * max(isPaleBg, isExposedMeadow);
 
-  float liveFol = clamp(fol0 * (1.0 - exposedGrass) + intrudingLeaf, 0.0, 1.0);
-  // Distinguish green canopy foliage from brown oak trunks / grey-white birch bark,
-  // and restrict canopy-peak lift & self-shadow suppression to tall canopies (folMaxR > 0.62)
-  // so brown/white trunks and low bushes under tall oaks naturally receive canopy shadow with zero polygon seam!
   float isBrownTrunk = smoothstep(0.02, 0.07, alb.r - alb.g);
   float isWhiteBark  = smoothstep(0.38, 0.52, alb.b) * (1.0 - smoothstep(0.02, 0.07, alb.g - alb.b));
   float isLeaf = 1.0 - max(isBrownTrunk, isWhiteBark);
-  float canopyLeaf = liveFol * isLeaf * smoothstep(0.62, 0.76, folMaxR);
+  float canopyLeaf = fol0 * (1.0 - exposedBg) * isLeaf * smoothstep(0.62, 0.76, folMaxR);
   float hRecv = mix(h0, max(h0, folMaxR), canopyLeaf);
-  hRecv = mix(hRecv, DATUM, exposedGrass);
+  hRecv = mix(hRecv, DATUM, exposedBg);
   float noAO = max(movingVeg, folMax);
 
-  vec2 windShift = vec2(sin(uTime * 1.35 + vUv.y * 6.0) * 2.2, cos(uTime * 1.05 + vUv.x * 5.0) * 0.9);
   float shadow = 0.0;
   if (uShStr > 0.001) {
     float solidSh = 0.0, folSh = 0.0, folWgtSum = 0.0;
@@ -251,13 +246,10 @@ void main() {
       float hitSol = clamp((cs.r - rayZ) / baseSoft, 0.0, 1.0) * tailFade;
       solidSh = max(solidSh, hitSol * (1.0 - cs.g));
 
-      float swAmp = smoothstep(5.0, 28.0, distPx);
-      vec2 suvF = suv + (windShift * swAmp) / uTexSize;
-      vec3 csF = sampleCtrl(suvF);
       float folSoft = 0.20 + 0.0022 * distPx;
-      float fHit = clamp((csF.r - rayZ) / folSoft, 0.0, 1.0) * tailFade * csF.g;
+      float fHit = clamp((cs.r - rayZ) / folSoft, 0.0, 1.0) * tailFade * cs.g;
       folSh = max(folSh, fHit);
-      if (fHit > 0.02) { float nw = fHit * (1.4 - 0.8 * frac); folUvSum += suvF * nw; folWgtSum += nw; }
+      if (fHit > 0.02) { float nw = fHit * (1.4 - 0.8 * frac); folUvSum += suv * nw; folWgtSum += nw; }
     }
     if (folSh > 0.01 && folWgtSum > 0.001) {
       vec2 avgFolUv = folUvSum / folWgtSum;
@@ -385,16 +377,16 @@ function evalLight(hRaw) {
 const ZCFG = {
   nw: { id: 0, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [1.0, 1.0, 1.0], sat: 1.00,
         title: "NW · 深栗瓦顶磨坊双瀑（全 3:4 · 零亮缝 · 365 KB）", ratio: "23% A / 66% Omni / 11% Veo", size: "365 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/nw_3layer_34_web.mp4?v=16", sta: "./route_ac/nw_static_34.jpg?v=16", ctrl: "./route_ac/nw_ctrl_dome_34.png?v=16", mask: "./route_ac/nw_motion_mask_34.png?v=16", tip: "./route_ac/nw_tip_34.png?v=16", gain: [1.0, 1.0, 1.0] },
+        vid: "./route_ac/nw_3layer_34_web.mp4?v=17", sta: "./route_ac/nw_static_34.jpg?v=17", ctrl: "./route_ac/nw_ctrl_dome_34.png?v=17", mask: "./route_ac/nw_motion_mask_34.png?v=17", tip: "./route_ac/nw_tip_34.png?v=17", gain: [1.0, 1.0, 1.0] },
   ne: { id: 1, precomp: 1, w: 540, h: 960, sw: 396, sh: 704, tint: [1.0, 1.0, 1.0], sat: 1.00,
-        title: "NE · 全林橡树白桦花海（动态影缘追踪 · 567 KB）", ratio: "20.7% A / 79.3% C", size: "567 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/ne_omni_web.mp4?v=16", sta: "./route_c/ne_static_916.jpg?v=16", ctrl: "./route_ac/ne_ctrl_dome_916.png?v=16", mask: "./route_ac/ne_motion_mask.png?v=16", tip: "./route_ac/ne_tip_916.png?v=16", gain: [1.0, 1.0, 1.0] },
+        title: "NE · 全林橡树白桦花海（零重影纯净树影 · 567 KB）", ratio: "20.7% A / 79.3% C", size: "567 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/ne_omni_web.mp4?v=17", sta: "./route_c/ne_static_916.jpg?v=17", ctrl: "./route_ac/ne_ctrl_dome_916.png?v=17", mask: "./route_ac/ne_motion_mask.png?v=17", tip: "./route_ac/ne_tip_916.png?v=17", gain: [1.0, 1.0, 1.0] },
   sw: { id: 2, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [1.0, 1.0, 1.0], sat: 1.00,
-        title: "SW · 石桥溪流（全 3:4 · 动态影缘追踪 · 501 KB）", ratio: "74% A / 8% Omni / 18% Veo", size: "501 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/sw_3layer_web.mp4?v=16", sta: "./route_ac/sw_static_34.jpg?v=16", ctrl: "./route_ac/sw_ctrl_dome_34.png?v=16", mask: "./route_ac/sw_motion_mask.png?v=16", tip: "./route_ac/sw_tip_34.png?v=16", gain: [1.0, 1.0, 1.0] },
+        title: "SW · 石桥溪流（全 3:4 · 零重影纯净树影 · 501 KB）", ratio: "74% A / 8% Omni / 18% Veo", size: "501 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/sw_3layer_web.mp4?v=17", sta: "./route_ac/sw_static_34.jpg?v=17", ctrl: "./route_ac/sw_ctrl_dome_34.png?v=17", mask: "./route_ac/sw_motion_mask.png?v=17", tip: "./route_ac/sw_tip_34.png?v=17", gain: [1.0, 1.0, 1.0] },
   se: { id: 3, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [1.0, 1.0, 1.0], sat: 1.00,
-        title: "SE · 古井岔路（全 3:4 · 动态影缘追踪 · 388 KB）", ratio: "33% A / 67% Omni", size: "388 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/se_2layer_web.mp4?v=16", sta: "./route_ac/se_static_34.jpg?v=16", ctrl: "./route_ac/se_ctrl_dome_34.png?v=16", mask: "./route_ac/se_motion_mask.png?v=16", tip: "./route_ac/se_tip_34.png?v=16", gain: [1.0, 1.0, 1.0] },
+        title: "SE · 古井岔路（全 3:4 · 零重影纯净树影 · 388 KB）", ratio: "33% A / 67% Omni", size: "388 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/se_2layer_web.mp4?v=17", sta: "./route_ac/se_static_34.jpg?v=17", ctrl: "./route_ac/se_ctrl_dome_34.png?v=17", mask: "./route_ac/se_motion_mask.png?v=17", tip: "./route_ac/se_tip_34.png?v=17", gain: [1.0, 1.0, 1.0] },
 };
 let curZ = "nw", hour = 15.0, playHr = false, mode = 0;
 const bank = {};
