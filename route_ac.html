@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合终极架构 · Retina 静图（A）× Omni 1.2 Flash 动态遮罩（C）× 24h 实时光影</title>
+<title>A+C 混合架构 v2 · Retina 静图（A）× Omni 1.2 Flash 动态遮罩（C）× 24h 实时光影</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -36,8 +36,8 @@
   </div>
   <div class="panel">
     <div>
-      <span class="badge">A + C 混合架构 · Omni 1.2 Flash 实测通过</span>
-      <h2 style="margin-top:6px;" id="zTitle">NW · 刚体水车与双瀑（80.9% 静图 A + 19.1% 视频 C）</h2>
+      <span class="badge">A + C 混合架构 v2 · 光影校色与遮罩修正版</span>
+      <h2 style="margin-top:6px;" id="zTitle">NW · 水车与双瀑（86.1% 静图 A + 13.9% 视频 C）</h2>
       <div class="sub">静态建筑、土路、石碑与平地全部取 <b>Retina 原画静图 A</b>；水车、瀑布、白桦树冠与飘叶通过<b>自动柔边动态遮罩 + YUV 校色</b>透出 <b>Omni 1.2 Flash</b> 原生动态，再统一走 24h 实时昼夜着色器。</div>
       <div class="status" id="vidStatus" style="margin-top:4px;">视频加载中...</div>
     </div>
@@ -48,13 +48,13 @@
     </div>
 
     <div class="stat-grid">
-      <div class="stat"><b id="sRatio">80.9% A / 19.1% C</b><span>静动面积占比</span></div>
+      <div class="stat"><b id="sRatio">86.1% A / 13.9% C</b><span>静动面积占比</span></div>
       <div class="stat"><b id="sSize">747 KB（iOS 8s HEVC）</b><span>实测遮罩编码包体</span></div>
     </div>
 
     <div class="ctrl">
-      <div class="ctrl-head"><span>24h 昼夜时刻（A 与 C 统一受光同影）</span><span id="hrVal">15:30</span></div>
-      <input id="hrSlider" type="range" min="0.0" max="23.95" step="0.05" value="15.5" />
+      <div class="ctrl-head"><span>24h 昼夜时刻（与 valley.html 同曲线同压限）</span><span id="hrVal">15:00</span></div>
+      <input id="hrSlider" type="range" min="0.0" max="23.95" step="0.05" value="15.0" />
     </div>
 
     <div class="row">
@@ -73,10 +73,10 @@
     </div>
 
     <div class="note">
-      <b>2×2 模型横向对比结论（Omni 1.2 Flash vs Veo 3.1 Lite）</b>：<br>
-      • <b>Omni 1.2 Flash（本页采用，24 点/段）完胜</b>：<code>NW</code> 木水车每根辐条和木桨板笔直刚硬、零融化变形；<code>NE</code> 严格遵守禁风线指令，四棵白桦原生自然摇曳还飘落几片金叶，石碑与土路纹丝不动。<br>
-      • <b>Veo 3.1 Lite（5 点/段）</b>：在 <code>NE</code> 哪怕显式禁风线仍会画出白色动漫风线激光条，且水车木辐条细看略软。<br>
-      • 点一下 <b>“🎭 看动态遮罩”</b>（白色 = C 视频，黑色 = A Retina 静图），再切 <b>黄昏 / 21:30 星夜</b>，就能直观看到 A 和 C 边界肉眼完全看不出接缝！
+      <b>v2 两项修正说明</b>：<br>
+      • <b>画面发白已修正</b>：将此前临时偏亮偏蓝的光照表（正午叠加 <code>1.19×</code>）与缺失的 <code>contactAO</code> / 高光柔肩压限，1:1 同步回 <code>valley.html</code> 标定的 19 段暖阳光照曲线，<code>NW</code> 与 <code>NE</code> 均恢复原画手绘水彩饱和度。<br>
+      • <b>水车遮罩重影已修正</b>：此前磨坊墙保护框多盖到了水车右半圈，导致静止水车半透明叠在转动视频上；现已改为水车整圈 <code>100%</code> 纯视频（仅紧邻磨坊墙面保持静图 A）。<br>
+      • 提示：切换到 <b>“🎞️ 纯 C 原片”</b> 细看水车内辐条仍可见 AI 视频做 8s 闭环旋转时的轻微虚化，而 <code>NE</code> 树冠飘叶与 <code>NW</code> 瀑布流水等有机动态则非常自然。
     </div>
   </div>
 </div>
@@ -197,9 +197,12 @@ void main() {
     shadow *= mix(1.0, clamp(1.0 - max(0.0, hAbove - 0.38) * 1.35, 0.30, 1.0), fol0);
     shadow *= mix(1.0, 0.76, onWater);
   }
+  float hNeigh = 0.25 * (sampleH(vUv + vec2(px1.x, 0.0)) + sampleH(vUv - vec2(px1.x, 0.0))
+                       + sampleH(vUv + vec2(0.0, px1.y)) + sampleH(vUv - vec2(0.0, px1.y)));
+  float contactAO = 1.0 - clamp((hNeigh - h0) * 2.4, 0.0, 0.20);
   float shadowVis = 1.0 - clamp(shadow * uShStr, 0.0, 1.0);
   float surfShade = clamp(1.0 + clamp(hAbove / 0.10, 0.0, 1.0) * uDirWeight * ((clamp(dot(N, uLightDir), 0.0, 1.0) - 0.50) * 0.62), 0.58, 1.22);
-  vec3 col = alb * (uSkyAmb + uSunDirect * surfShade * shadowVis);
+  vec3 col = alb * (uSkyAmb + uSunDirect * surfShade * shadowVis) * contactAO;
 
   // NW Campfire occluded real-time warm light at night
   if (uZoneId == 0 && uFireStr > 0.01) {
@@ -241,7 +244,9 @@ void main() {
   if (uZoneId == 1 && uNightAmt > 0.22) {
     col += vec3(0.75, 0.88, 1.0) * radialGlow(vUv, vec2(0.788, 0.328), 18.0, 2.2) * clamp((uNightAmt-0.22)/0.78, 0.0, 1.0) * (0.65 + 0.35*sin(uTime*2.1)) * 0.65;
   }
-  gl_FragColor = vec4(col, 1.0);
+  // Soft-shoulder Filmic/Reinhard highlight compression (1:1 matched to valley.html)
+  col = col / (vec3(1.0) + max(col - vec3(0.75), vec3(0.0)) * 0.75);
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;
 
 function mkProg(vs, fs) {
@@ -257,41 +262,58 @@ const uL = n => gl.getUniformLocation(prog, n);
 gl.uniform1i(uL("uVideo"), 0); gl.uniform1i(uL("uStatic"), 1); gl.uniform1i(uL("uCtrl"), 2); gl.uniform1i(uL("uMask"), 3);
 gl.uniform2f(uL("uTexSize"), W, H);
 
+// 1:1 synced with valley.html calibrated 19-keyframe lighting table
+// [hour, uSkyAmb(RGB), uSunDirect(RGB), uDirWeight, uShStr, fireStr, winStr, nightAmt]
 const KEYS = [
-  [0.0,  [0.14,0.18,0.29], [0.00,0.00,0.00], 0.00, 0.00, 1.00, 1.00, 1.00],
-  [5.75, [0.36,0.34,0.44], [0.32,0.18,0.11], 0.38, 0.42, 0.42, 0.55, 0.65],
-  [7.5,  [0.42,0.44,0.48], [0.68,0.58,0.46], 0.84, 0.80, 0.00, 0.00, 0.00],
-  [10.0, [0.40,0.46,0.54], [0.76,0.74,0.68], 0.96, 0.88, 0.00, 0.00, 0.00],
-  [12.5, [0.38,0.45,0.54], [0.78,0.78,0.74], 1.00, 0.92, 0.00, 0.00, 0.00],
-  [15.0, [0.40,0.46,0.54], [0.76,0.73,0.65], 0.96, 0.88, 0.00, 0.00, 0.00],
-  [17.5, [0.43,0.40,0.44], [0.72,0.48,0.30], 0.82, 0.80, 0.04, 0.15, 0.25],
-  [18.5, [0.34,0.30,0.42], [0.36,0.18,0.12], 0.40, 0.44, 0.45, 0.72, 0.80],
-  [19.25,[0.20,0.24,0.38], [0.00,0.00,0.00], 0.00, 0.00, 0.88, 0.95, 0.95],
-  [24.0, [0.14,0.18,0.29], [0.00,0.00,0.00], 0.00, 0.00, 1.00, 1.00, 1.00],
+  [0.00,  [0.16,0.23,0.39], [0.00,0.00,0.00], 0.00, 0.00, 1.18, 1.00, 1.00],
+  [3.50,  [0.16,0.23,0.39], [0.00,0.00,0.00], 0.00, 0.00, 1.18, 1.00, 1.00],
+  [4.80,  [0.21,0.28,0.46], [0.00,0.00,0.00], 0.00, 0.00, 0.88, 0.80, 0.80],
+  [5.40,  [0.31,0.37,0.56], [0.00,0.00,0.00], 0.00, 0.00, 0.44, 0.38, 0.46],
+  [5.75,  [0.36,0.42,0.62], [0.00,0.00,0.00], 0.00, 0.00, 0.22, 0.18, 0.30],
+  [6.10,  [0.42,0.45,0.62], [0.18,0.10,0.04], 0.26, 0.30, 0.00, 0.00, 0.14],
+  [6.85,  [0.48,0.50,0.64], [0.46,0.32,0.14], 0.72, 0.74, 0.00, 0.00, 0.00],
+  [7.70,  [0.48,0.54,0.66], [0.52,0.42,0.22], 0.88, 0.86, 0.00, 0.00, 0.00],
+  [10.00, [0.45,0.53,0.65], [0.56,0.48,0.30], 0.96, 0.92, 0.00, 0.00, 0.00],
+  [12.50, [0.42,0.51,0.63], [0.58,0.50,0.34], 1.00, 0.95, 0.00, 0.00, 0.00],
+  [15.00, [0.45,0.52,0.64], [0.56,0.46,0.28], 0.95, 0.91, 0.00, 0.00, 0.00],
+  [17.30, [0.48,0.50,0.62], [0.52,0.38,0.16], 0.88, 0.86, 0.00, 0.00, 0.00],
+  [18.15, [0.46,0.45,0.56], [0.50,0.28,0.08], 0.72, 0.74, 0.00, 0.00, 0.04],
+  [18.60, [0.42,0.42,0.56], [0.30,0.15,0.05], 0.42, 0.46, 0.00, 0.00, 0.18],
+  [18.95, [0.36,0.40,0.58], [0.12,0.06,0.02], 0.18, 0.20, 0.50, 0.45, 0.38],
+  [19.25, [0.32,0.40,0.58], [0.00,0.00,0.00], 0.00, 0.00, 0.90, 0.82, 0.58],
+  [20.50, [0.19,0.26,0.44], [0.00,0.00,0.00], 0.00, 0.00, 1.12, 0.96, 0.90],
+  [21.50, [0.16,0.23,0.39], [0.00,0.00,0.00], 0.00, 0.00, 1.18, 1.00, 1.00],
+  [24.00, [0.16,0.23,0.39], [0.00,0.00,0.00], 0.00, 0.00, 1.18, 1.00, 1.00],
 ];
 function lerp(a,b,t){return a+(b-a)*t;}
-function evalLight(h) {
+function evalLight(hRaw) {
+  const h = ((hRaw % 24) + 24) % 24;
+  let L = [0, -0.45, 0.89];
+  if (h >= 5.75 && h < 19.25) {
+    const u = Math.max(0, Math.min(1, (h - 5.75) / 13.50));
+    const sx = 0.92 * Math.cos(u * Math.PI);
+    const sy = -0.36 - 0.14 * Math.sin(u * Math.PI);
+    const sz = 0.05 + 0.89 * Math.pow(Math.sin(u * Math.PI), 0.82);
+    const len = Math.hypot(sx, sy, sz);
+    L = [sx/len, sy/len, sz/len];
+  }
   let k0 = KEYS[0], k1 = KEYS[KEYS.length-1];
   for (let i=0;i<KEYS.length-1;i++) if (h>=KEYS[i][0] && h<=KEYS[i+1][0]) { k0=KEYS[i]; k1=KEYS[i+1]; break; }
   const t = (h - k0[0]) / Math.max(1e-4, k1[0] - k0[0]);
   const s = t*t*(3-2*t);
   const skyAmb = [0,1,2].map(i=>lerp(k0[1][i],k1[1][i],s));
   const sunDirect = [0,1,2].map(i=>lerp(k0[2][i],k1[2][i],s));
-  const dirW=lerp(k0[3],k1[3],s), shStr=lerp(k0[4],k1[4],s), night=lerp(k0[5],k1[5],s), fire=lerp(k0[6],k1[6],s), win=lerp(k0[7],k1[7],s);
-  const dayT = Math.max(0, Math.min(1, (h - 5.75)/13.5));
-  const az = Math.PI*(1-dayT), el = Math.max(0.10, Math.sin(dayT*Math.PI)*0.92), cEl = Math.cos(el);
-  const L = [Math.cos(az)*cEl, -Math.sin(az)*cEl*0.42 - 0.16, Math.sin(el)];
-  const ln = Math.hypot(L[0],L[1],L[2]);
-  return { skyAmb, sunDirect, dirW, shStr, night, fire, win, L: [L[0]/ln,L[1]/ln,L[2]/ln] };
+  const dirW=lerp(k0[3],k1[3],s), shStr=lerp(k0[4],k1[4],s), fire=lerp(k0[5],k1[5],s), win=lerp(k0[6],k1[6],s), night=lerp(k0[7],k1[7],s);
+  return { skyAmb, sunDirect, dirW, shStr, night, fire, win, L };
 }
 
 const ZCFG = {
-  nw: { title: "NW · 刚体水车与双瀑（80.9% 静图 A + 19.1% 视频 C）", ratio: "80.9% A / 19.1% C", size: "747 KB（iOS 8s HEVC）",
-        vid: "./route_ac/nw_omni_web.mp4?v=1", sta: "./route_c/nw_static_916.jpg?v=1", ctrl: "./route_c/nw_ctrl_916.png?v=1", mask: "./route_ac/nw_motion_mask.png?v=1", gain: [1.0101, 1.0061, 0.9890] },
+  nw: { title: "NW · 水车与双瀑（86.1% 静图 A + 13.9% 视频 C）", ratio: "86.1% A / 13.9% C", size: "747 KB（iOS 8s HEVC）",
+        vid: "./route_ac/nw_omni_web.mp4?v=2", sta: "./route_c/nw_static_916.jpg?v=2", ctrl: "./route_c/nw_ctrl_916.png?v=2", mask: "./route_ac/nw_motion_mask.png?v=2", gain: [1.0101, 1.0061, 0.9890] },
   ne: { title: "NE · 白桦飘叶与野花（79.4% 静图 A + 20.6% 视频 C）", ratio: "79.4% A / 20.6% C", size: "427 KB（iOS 8s HEVC）",
-        vid: "./route_ac/ne_omni_web.mp4?v=1", sta: "./route_c/ne_static_916.jpg?v=1", ctrl: "./route_c/ne_ctrl_916.png?v=1", mask: "./route_ac/ne_motion_mask.png?v=1", gain: [1.0127, 1.0093, 0.9749] },
+        vid: "./route_ac/ne_omni_web.mp4?v=2", sta: "./route_c/ne_static_916.jpg?v=2", ctrl: "./route_c/ne_ctrl_916.png?v=2", mask: "./route_ac/ne_motion_mask.png?v=2", gain: [1.0127, 1.0093, 0.9749] },
 };
-let curZ = "nw", hour = 15.5, playHr = false, mode = 0;
+let curZ = "nw", hour = 15.0, playHr = false, mode = 0;
 const bank = {};
 
 function mkTex() {
