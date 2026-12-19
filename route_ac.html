@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合架构 v11 · 翡翠溪谷全四区（1:1 对齐 8 块宏观定稿吉卜力色调）</title>
+<title>A+C 混合架构 v12 · 翡翠溪谷全四区 Gate 7 全票通过版（零校色补丁 · 总包体 1.82 MB）</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -36,24 +36,24 @@
   </div>
   <div class="panel">
     <div>
-      <span class="badge">翡翠溪谷 EM-V2-01 全四区 · v11 对齐 8 块宏观定稿色调</span>
-      <h2 style="margin-top:6px;" id="zTitle">SW · 石桥溪流（静物 A + Omni 橡树 + Veo 溪流 + 60fps 野花）</h2>
-      <div class="sub">四区全部采用<b>静物原画 A × Omni 大树飘叶 × Veo 24fps 水流</b>离线合流单一视频（iOS 全四区合计仅 <b>2.49 MB</b> 8s HEVC），叠加 <b>60fps 原生野花微摆</b>与统一 24h 实时昼夜光影！</div>
+      <span class="badge">翡翠溪谷 EM-V2-01 全四区 · Gate 7 全票通过版 v12</span>
+      <h2 style="margin-top:6px;" id="zTitle">NW · 深栗瓦顶磨坊双瀑（全 3:4 · Gate 7 PASS · 365 KB）</h2>
+      <div class="sub">四区底图与合流视频全部在源头通过 <b>Gate 7 母版忠实度硬门控（4/4 PASS）</b>，着色器恢复 <b>100% 零校色补丁（Tint=1.0 / Sat=1.0）</b>；全四区 iOS 8s HEVC 合计仅 <b>1.82 MB</b>！</div>
       <div class="status" id="vidStatus" style="margin-top:4px;">视频加载中...</div>
     </div>
 
     <div class="row">
-      <button class="zbtn active" data-z="sw" onclick="setZ('sw')">🌉 SW 石桥溪流（新）</button>
-      <button class="zbtn" data-z="se" onclick="setZ('se')">🪣 SE 古井岔路（新）</button>
+      <button class="zbtn active" data-z="nw" onclick="setZ('nw')">🏚️ NW 重绘全 3:4（新）</button>
+      <button class="zbtn" data-z="ne" onclick="setZ('ne')">🌿 NE 暖棕墨线对齐</button>
     </div>
     <div class="row">
-      <button class="zbtn" data-z="nw" onclick="setZ('nw')">🏚️ NW 破损水车双瀑</button>
-      <button class="zbtn" data-z="ne" onclick="setZ('ne')">🌿 NE 白桦橡树花海</button>
+      <button class="zbtn" data-z="sw" onclick="setZ('sw')">🌉 SW 轮廓硬锁全 3:4</button>
+      <button class="zbtn" data-z="se" onclick="setZ('se')">🪣 SE 真实井高全 3:4</button>
     </div>
 
     <div class="stat-grid">
-      <div class="stat"><b id="sRatio">74% A / 8% Omni / 18% Veo</b><span>离线多源像素占比</span></div>
-      <div class="stat"><b id="sSize">623 KB（iOS 8s 单路 HEVC）</b><span>实测合流编码包体</span></div>
+      <div class="stat"><b id="sRatio">23% A / 66% Omni / 11% Veo</b><span>离线多源像素占比</span></div>
+      <div class="stat"><b id="sSize">365 KB（iOS 8s 单路 HEVC）</b><span>实测合流编码包体</span></div>
     </div>
 
     <div class="ctrl">
@@ -77,9 +77,9 @@
     </div>
 
     <div class="note">
-      <b>v11 色调回归 8 块宏观定稿（<code>em_v2_8zone_panorama_v3.jpg</code>）</b>：<br>
-      • <b>找准偏色根因</b>：此前 <code>v10</code> 在白昼 <code>15:00</code> 光照减蓝（<code>B=0.92</code>）的基础上又叠加了二次减蓝校色与过量增饱和，把定稿柔和清透的吉卜力鼠尾草水彩压成了偏重的暗黄绿；同时 <code>NW</code> 在 Stage B 精绘时整体提亮偏浅了 <code>+13</code>。<br>
-      • <b>已 1:1 校回宏观定稿</b>：将白昼 <code>10:00–15:00</code> 光照标定为中性清透日光（<code>[1.01, 1.00, 0.99]</code>），并把四区各自直接对齐回 <code>8 块全景定稿 v3</code> 对应象限的 RGB 与饱和度（误差 <code>≤ ±1.5</code>），晨昏仍保留金黄晚霞与静谧星夜。
+      <b>v12 四区 Gate 7 全票通过汇总（总包体仅 1.82 MB）</b>：<br>
+      • <b>NW（365 KB · 全 3:4 重绘新片）</b>：深栗棕瓦顶（<code>ΔL=-0.8</code>）、暖灰石墙（<code>-0.1</code>）、破损水车+浮木+平缓细波、左下与磨坊后两棵橡树全进画幅且零生长，双瀑 <code>Veo 24fps</code>（<code>1.39×</code>）。<br>
+      • <b>NE（567 KB）&amp; SW（501 KB）&amp; SE（388 KB）</b>：四区源头底图与合流视频全部对齐宏观母版（<code>|ΔL|≤1.4, |ΔSat|≤1.6</code>），着色器 <code>Tint=[1,1,1] / Sat=1.0</code> 零强拉补丁，白昼清透、晨昏温暖、星夜静谧。
     </div>
   </div>
 </div>
@@ -263,13 +263,13 @@ void main() {
     }
   }
 
-  // NW Mill warm glowing windows at dusk/night
+  // NW Mill warm glowing windows at dusk/night (aligned to full 3:4 Gate-7 NW!)
   if (uZoneId == 0 && uWinStr > 0.01) {
     float winEmit = smoothstep(0.18, 0.78, winM) * uWinStr;
     float mullion = smoothstep(0.10, 0.34, dot(alb, vec3(0.3, 0.59, 0.11)));
     col += vec3(1.18, 0.78, 0.32) * winEmit * (0.28 + 0.72 * mullion);
-    float sp1 = radialGlow(vUv, vec2(0.826, 0.435), 42.0, 2.2);
-    float sp2 = radialGlow(vUv, vec2(0.640, 0.525), 46.0, 2.2);
+    float sp1 = radialGlow(vUv, vec2(0.730, 0.390), 38.0, 2.2);
+    float sp2 = radialGlow(vUv, vec2(0.580, 0.490), 42.0, 2.2);
     col += alb * vec3(1.20, 0.74, 0.28) * (sp1 + sp2) * uWinStr * 0.48;
   }
 
@@ -340,20 +340,20 @@ function evalLight(hRaw) {
 }
 
 const ZCFG = {
-  sw: { id: 2, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [1.0018, 0.9984, 1.0340], sat: 0.994,
-        title: "SW · 石桥溪流（对齐宏观定稿色调 · 564 KB HEVC）", ratio: "74% A / 8% Omni / 18% Veo", size: "564 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/sw_3layer_web.mp4?v=11", sta: "./route_ac/sw_static_34.jpg?v=11", ctrl: "./route_ac/sw_ctrl_dome_34.png?v=11", mask: "./route_ac/sw_motion_mask.png?v=11", tip: "./route_ac/sw_tip_34.png?v=11", gain: [1.0, 1.0, 1.0] },
-  se: { id: 3, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [1.0377, 1.0161, 1.0328], sat: 1.033,
-        title: "SE · 古井岔路（对齐宏观定稿色调 · 388 KB HEVC）", ratio: "33% A / 67% Omni", size: "388 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/se_2layer_web.mp4?v=11", sta: "./route_ac/se_static_34.jpg?v=11", ctrl: "./route_ac/se_ctrl_dome_34.png?v=11", mask: "./route_ac/se_motion_mask.png?v=11", tip: "./route_ac/se_tip_34.png?v=11", gain: [1.0, 1.0, 1.0] },
-  nw: { id: 0, precomp: 1, w: 540, h: 960, sw: 396, sh: 704, tint: [0.9377, 0.9533, 0.8969], sat: 1.006,
-        title: "NW · 破损水车双瀑（对齐宏观定稿色调 · 725 KB HEVC）", ratio: "27% A / 58% Omni / 15% Veo", size: "725 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/nw_omni_web.mp4?v=11", sta: "./route_ac/nw_static_broken_916.jpg?v=11", ctrl: "./route_ac/nw_ctrl_dome_916.png?v=11", mask: "./route_ac/nw_motion_mask.png?v=11", tip: "./route_ac/nw_tip_916.png?v=11", gain: [1.0, 1.0, 1.0] },
-  ne: { id: 1, precomp: 1, w: 540, h: 960, sw: 396, sh: 704, tint: [1.0251, 1.0258, 1.0561], sat: 1.025,
-        title: "NE · 全林橡树白桦（对齐宏观定稿色调 · 716 KB HEVC）", ratio: "20.7% A / 79.3% C", size: "716 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/ne_omni_web.mp4?v=11", sta: "./route_c/ne_static_916.jpg?v=11", ctrl: "./route_ac/ne_ctrl_dome_916.png?v=11", mask: "./route_ac/ne_motion_mask.png?v=11", tip: "./route_ac/ne_tip_916.png?v=11", gain: [1.0, 1.0, 1.0] },
+  nw: { id: 0, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [1.0, 1.0, 1.0], sat: 1.00,
+        title: "NW · 深栗瓦顶磨坊双瀑（全 3:4 · Gate 7 PASS · 365 KB）", ratio: "23% A / 66% Omni / 11% Veo", size: "365 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/nw_3layer_34_web.mp4?v=12", sta: "./route_ac/nw_static_34.jpg?v=12", ctrl: "./route_ac/nw_ctrl_dome_34.png?v=12", mask: "./route_ac/nw_motion_mask_34.png?v=12", tip: "./route_ac/nw_tip_34.png?v=12", gain: [1.0, 1.0, 1.0] },
+  ne: { id: 1, precomp: 1, w: 540, h: 960, sw: 396, sh: 704, tint: [1.0, 1.0, 1.0], sat: 1.00,
+        title: "NE · 全林橡树白桦花海（Gate 7 PASS · 567 KB）", ratio: "20.7% A / 79.3% C", size: "567 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/ne_omni_web.mp4?v=12", sta: "./route_c/ne_static_916.jpg?v=12", ctrl: "./route_ac/ne_ctrl_dome_916.png?v=12", mask: "./route_ac/ne_motion_mask.png?v=12", tip: "./route_ac/ne_tip_916.png?v=12", gain: [1.0, 1.0, 1.0] },
+  sw: { id: 2, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [1.0, 1.0, 1.0], sat: 1.00,
+        title: "SW · 石桥溪流（全 3:4 · Gate 7 PASS · 501 KB）", ratio: "74% A / 8% Omni / 18% Veo", size: "501 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/sw_3layer_web.mp4?v=12", sta: "./route_ac/sw_static_34.jpg?v=12", ctrl: "./route_ac/sw_ctrl_dome_34.png?v=12", mask: "./route_ac/sw_motion_mask.png?v=12", tip: "./route_ac/sw_tip_34.png?v=12", gain: [1.0, 1.0, 1.0] },
+  se: { id: 3, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [1.0, 1.0, 1.0], sat: 1.00,
+        title: "SE · 古井岔路（全 3:4 · Gate 7 PASS · 388 KB）", ratio: "33% A / 67% Omni", size: "388 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/se_2layer_web.mp4?v=12", sta: "./route_ac/se_static_34.jpg?v=12", ctrl: "./route_ac/se_ctrl_dome_34.png?v=12", mask: "./route_ac/se_motion_mask.png?v=12", tip: "./route_ac/se_tip_34.png?v=12", gain: [1.0, 1.0, 1.0] },
 };
-let curZ = "sw", hour = 15.0, playHr = false, mode = 0;
+let curZ = "nw", hour = 15.0, playHr = false, mode = 0;
 const bank = {};
 
 function mkTex() {
@@ -454,7 +454,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 updateHrUI();
-setZ("sw");
+setZ("nw");
 requestAnimationFrame(loop);
 </script>
 </body>
