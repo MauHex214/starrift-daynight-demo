@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合架构 v4 · 去白边修复 × 全林均衡动态（活物 C / 静物 A）</title>
+<title>A+C 混合架构 v5 · 去白边 + 球形树冠柔影 + 全林均衡动态</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -36,7 +36,7 @@
   </div>
   <div class="panel">
     <div>
-      <span class="badge">A + C 混合架构 v4 · 去白边 + 全林均衡动态版</span>
+      <span class="badge">A + C 混合架构 v5 · 去白边 + 树冠球形柔影修复</span>
       <h2 style="margin-top:6px;" id="zTitle">NE · 全林白桦橡树与花海（20.7% 静物 A + 79.3% 活物 C）</h2>
       <div class="sub">严格按<b>静/动语义分工</b>：磨坊、破损静止水车、石碑、石块、营火石圈与土路全部取 <b>Retina 原画静图 A</b>；全部乔木、灌木、草地野花、瀑布与溪流透出 <b>Omni 1.2 Flash</b> 8s 闭环动态，再统一过 24h 实时光影着色器。</div>
       <div class="status" id="vidStatus" style="margin-top:4px;">视频加载中...</div>
@@ -161,14 +161,14 @@ void main() {
   vec3 N = normalize(vec3(-hx, -hy, 1.0));
 
   float ign = ignNoise(gl_FragCoord.xy);
-  float hWorldPx = 230.0;
+  float hWorldPx = 165.0;
   float elNorm = clamp((uLightDir.z - 0.08) / 0.82, 0.0, 1.0);
   vec2 projVec = vec2(uLightDir.x, uLightDir.y - 0.286 * uLightDir.z);
   float projLen = max(0.14, length(projVec));
   vec2 mDir = projVec / projLen;
   float tanEl = max(0.11, uLightDir.z / projLen);
-  float maxReach = clamp(hWorldPx / tanEl, 48.0, 340.0);
-  float softBase = mix(0.018, 0.010, elNorm), softSlope = mix(0.00022, 0.00012, elNorm), rayBias = mix(0.018, 0.013, elNorm);
+  float maxReach = clamp(hWorldPx / tanEl, 42.0, 290.0);
+  float softBase = mix(0.018, 0.012, elNorm), softSlope = mix(0.00022, 0.00014, elNorm), rayBias = mix(0.018, 0.014, elNorm);
 
   float shadow = 0.0;
   if (uShStr > 0.001) {
@@ -182,7 +182,10 @@ void main() {
       float rayZ = h0 + (distPx * tanEl) / hWorldPx + rayBias;
       vec3 cs = sampleCtrl(suv);
       float tailFade = 1.0 - smoothstep(0.75, 1.0, frac);
-      float soft = (softBase + softSlope * distPx) * mix(1.0, 2.35, cs.g);
+      // Soft rounded canopy penumbra on foliage hits prevents rectangular vertical curtain edges at noon!
+      float baseSoft = softBase + softSlope * distPx;
+      float folSoft  = 0.14 + 0.0018 * distPx;
+      float soft = mix(baseSoft, folSoft, cs.g);
       float hit = clamp((cs.r - rayZ) / soft, 0.0, 1.0) * tailFade;
       solidSh = max(solidSh, hit * (1.0 - cs.g));
       // Softly ramp foliage cast-shadow away from the swaying canopy rim (zero hard cookie-cutter outline!)
@@ -316,9 +319,9 @@ function evalLight(hRaw) {
 
 const ZCFG = {
   ne: { title: "NE · 全林橡树白桦与花海（20.7% 静物 A + 79.3% 活物 C）", ratio: "20.7% A / 79.3% C", size: "761 KB（iOS 8s HEVC）",
-        vid: "./route_ac/ne_omni_web.mp4?v=4", sta: "./route_c/ne_static_916.jpg?v=4", ctrl: "./route_c/ne_ctrl_916.png?v=4", mask: "./route_ac/ne_motion_mask.png?v=4", gain: [0.9350, 0.9389, 0.9704] },
+        vid: "./route_ac/ne_omni_web.mp4?v=5", sta: "./route_c/ne_static_916.jpg?v=5", ctrl: "./route_ac/ne_ctrl_dome_916.png?v=5", mask: "./route_ac/ne_motion_mask.png?v=5", gain: [0.9350, 0.9389, 0.9704] },
   nw: { title: "NW · 破损静止水车与全林双瀑（25.8% 静物 A + 74.2% 活物 C）", ratio: "25.8% A / 74.2% C", size: "~700 KB（iOS 8s HEVC）",
-        vid: "./route_ac/nw_omni_web.mp4?v=4", sta: "./route_ac/nw_static_broken_916.jpg?v=4", ctrl: "./route_c/nw_ctrl_916.png?v=4", mask: "./route_ac/nw_motion_mask.png?v=4", gain: [1.0101, 1.0061, 0.9890] },
+        vid: "./route_ac/nw_omni_web.mp4?v=5", sta: "./route_ac/nw_static_broken_916.jpg?v=5", ctrl: "./route_ac/nw_ctrl_dome_916.png?v=5", mask: "./route_ac/nw_motion_mask.png?v=5", gain: [1.0101, 1.0061, 0.9890] },
 };
 let curZ = "ne", hour = 15.0, playHr = false, mode = 0;
 const bank = {};
