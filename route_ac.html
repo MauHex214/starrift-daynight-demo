@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合架构 v5 · 去白边 + 球形树冠柔影 + 全林均衡动态</title>
+<title>A+C 混合架构 v6 · NW 与 NE 双区全植被正式版（静物 A × 活物 C × 24h 光影）</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -36,20 +36,20 @@
   </div>
   <div class="panel">
     <div>
-      <span class="badge">A + C 混合架构 v5 · 去白边 + 树冠球形柔影修复</span>
-      <h2 style="margin-top:6px;" id="zTitle">NE · 全林白桦橡树与花海（20.7% 静物 A + 79.3% 活物 C）</h2>
+      <span class="badge">A + C 混合架构 v6 · NW + NE 双区全植被正式达标版</span>
+      <h2 style="margin-top:6px;" id="zTitle">NW · 破损静止水车与全林双瀑（26.4% 静物 A + 73.6% 活物 C）</h2>
       <div class="sub">严格按<b>静/动语义分工</b>：磨坊、破损静止水车、石碑、石块、营火石圈与土路全部取 <b>Retina 原画静图 A</b>；全部乔木、灌木、草地野花、瀑布与溪流透出 <b>Omni 1.2 Flash</b> 8s 闭环动态，再统一过 24h 实时光影着色器。</div>
       <div class="status" id="vidStatus" style="margin-top:4px;">视频加载中...</div>
     </div>
 
     <div class="row">
-      <button class="zbtn active" data-z="ne" onclick="setZ('ne')">🌿 NE 全林花海（新片）</button>
-      <button class="zbtn" data-z="nw" onclick="setZ('nw')">🏚️ NW 破损水车与双瀑</button>
+      <button class="zbtn active" data-z="nw" onclick="setZ('nw')">🏚️ NW 破损水车与双瀑（新片）</button>
+      <button class="zbtn" data-z="ne" onclick="setZ('ne')">🌿 NE 全林花海（新片）</button>
     </div>
 
     <div class="stat-grid">
-      <div class="stat"><b id="sRatio">20.7% A / 79.3% C</b><span>静物 A / 活物 C 占比</span></div>
-      <div class="stat"><b id="sSize">761 KB（iOS 8s HEVC）</b><span>实测遮罩编码包体</span></div>
+      <div class="stat"><b id="sRatio">26.4% A / 73.6% C</b><span>静物 A / 活物 C 占比</span></div>
+      <div class="stat"><b id="sSize">643 KB（iOS 8s HEVC）</b><span>实测遮罩编码包体</span></div>
     </div>
 
     <div class="ctrl">
@@ -73,9 +73,9 @@
     </div>
 
     <div class="note">
-      <b>v4 两项关键修复</b>：<br>
-      • <b>树冠摇曳白影/双层描边已消除</b>：此前静态高度图 <code>uCtrl</code> 的法线亮边与 <code>contactAO</code> 暗边钉死在树冠原位，视频树一晃动就露出残留外框；现已改为仅对静态 A（建筑/石碑/石头）保留立体法线亮边，对动态 C（树林/花草/瀑布）关闭静态法线亮边与边缘硬描边。<br>
-      • <b>全树林动态均衡升级（NE 新片）</b>：左上暗绿橡树振幅提升 <b>2.4×</b>、白桦后方暗绿圆树提升 <b>1.8×</b>，与 4 棵白桦及草地白黄野花同频随风摇曳，石碑与土路 <code>100%</code> 保持 Retina 静图 A。
+      <b>v6 双区双新片实测结果</b>：<br>
+      • <b>NW（已换装破损水车全林新片）</b>：磨坊后改画为自然落地的匀称橡树；破损生苔水车、石墩、磨坊与营火石圈 <code>100%</code> 保持静态 A 纹丝不动；水车底部已恢复平缓青蓝细波（零大白浪），双瀑溪流、上方橡树、右侧新橡树、左下树冠与飘叶同频律动，实测 iOS 8s HEVC 仅 <b>643 KB</b>。<br>
+      • <b>NE（全林均衡新片）</b>：左上橡树、中景暗绿圆树、4 棵白桦与路边白黄野花同频轻摇，石碑与土路 <code>100%</code> 静态 A，实测 iOS 8s HEVC <b>761 KB</b>。
     </div>
   </div>
 </div>
@@ -318,12 +318,12 @@ function evalLight(hRaw) {
 }
 
 const ZCFG = {
+  nw: { title: "NW · 破损静止水车与全林双瀑（26.4% 静物 A + 73.6% 活物 C）", ratio: "26.4% A / 73.6% C", size: "643 KB（iOS 8s HEVC）",
+        vid: "./route_ac/nw_omni_web.mp4?v=6", sta: "./route_ac/nw_static_broken_916.jpg?v=6", ctrl: "./route_ac/nw_ctrl_dome_916.png?v=6", mask: "./route_ac/nw_motion_mask.png?v=6", gain: [0.9561, 0.9210, 1.0263] },
   ne: { title: "NE · 全林橡树白桦与花海（20.7% 静物 A + 79.3% 活物 C）", ratio: "20.7% A / 79.3% C", size: "761 KB（iOS 8s HEVC）",
-        vid: "./route_ac/ne_omni_web.mp4?v=5", sta: "./route_c/ne_static_916.jpg?v=5", ctrl: "./route_ac/ne_ctrl_dome_916.png?v=5", mask: "./route_ac/ne_motion_mask.png?v=5", gain: [0.9350, 0.9389, 0.9704] },
-  nw: { title: "NW · 破损静止水车与全林双瀑（25.8% 静物 A + 74.2% 活物 C）", ratio: "25.8% A / 74.2% C", size: "~700 KB（iOS 8s HEVC）",
-        vid: "./route_ac/nw_omni_web.mp4?v=5", sta: "./route_ac/nw_static_broken_916.jpg?v=5", ctrl: "./route_ac/nw_ctrl_dome_916.png?v=5", mask: "./route_ac/nw_motion_mask.png?v=5", gain: [1.0101, 1.0061, 0.9890] },
+        vid: "./route_ac/ne_omni_web.mp4?v=6", sta: "./route_c/ne_static_916.jpg?v=6", ctrl: "./route_ac/ne_ctrl_dome_916.png?v=6", mask: "./route_ac/ne_motion_mask.png?v=6", gain: [0.9350, 0.9389, 0.9704] },
 };
-let curZ = "ne", hour = 15.0, playHr = false, mode = 0;
+let curZ = "nw", hour = 15.0, playHr = false, mode = 0;
 const bank = {};
 
 function mkTex() {
@@ -415,7 +415,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 updateHrUI();
-setZ("ne");
+setZ("nw");
 requestAnimationFrame(loop);
 </script>
 </body>
