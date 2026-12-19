@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合架构 v3 · 静物走 A（建筑/石碑/破损水车/土路）× 活物走 C（全树林/花草/瀑布溪流）</title>
+<title>A+C 混合架构 v4 · 去白边修复 × 全林均衡动态（活物 C / 静物 A）</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -36,7 +36,7 @@
   </div>
   <div class="panel">
     <div>
-      <span class="badge">A + C 混合架构 v3 · 静物 A / 全生态 C 分工版</span>
+      <span class="badge">A + C 混合架构 v4 · 去白边 + 全林均衡动态版</span>
       <h2 style="margin-top:6px;" id="zTitle">NE · 全林白桦橡树与花海（20.7% 静物 A + 79.3% 活物 C）</h2>
       <div class="sub">严格按<b>静/动语义分工</b>：磨坊、破损静止水车、石碑、石块、营火石圈与土路全部取 <b>Retina 原画静图 A</b>；全部乔木、灌木、草地野花、瀑布与溪流透出 <b>Omni 1.2 Flash</b> 8s 闭环动态，再统一过 24h 实时光影着色器。</div>
       <div class="status" id="vidStatus" style="margin-top:4px;">视频加载中...</div>
@@ -49,7 +49,7 @@
 
     <div class="stat-grid">
       <div class="stat"><b id="sRatio">20.7% A / 79.3% C</b><span>静物 A / 活物 C 占比</span></div>
-      <div class="stat"><b id="sSize">683 KB（iOS 8s HEVC）</b><span>实测遮罩编码包体</span></div>
+      <div class="stat"><b id="sSize">761 KB（iOS 8s HEVC）</b><span>实测遮罩编码包体</span></div>
     </div>
 
     <div class="ctrl">
@@ -73,10 +73,9 @@
     </div>
 
     <div class="note">
-      <b>v3 架构分工实测说明</b>：<br>
-      • <b>NE（已换装全植被新片）</b>：不仅 4 棵白桦，连左上暗绿橡树、背景树林、路边全部白黄野花丛与高草都同频随风轻摇；石碑、立石、石阶与土路 <code>100%</code> 保持 Retina 静图 A 纹丝不动，实测 8s HEVC 仅 <b>683 KB</b>。<br>
-      • <b>NW（已切回破损静止水车）</b>：磨坊、生苔破损水车、石墩与营火石圈全部归入静图 A，瀑布、溪流与周围树木花草归入动态 C（若再传一次破损水车底图到 Flow 补跑全植被提示词，NW 树木花草律动也会和 NE 同级）。<br>
-      • 点 <b>“🎭 看动态遮罩”</b> 可直接核对绿色（C 活物）与暗红（A 静物）的边界划分。
+      <b>v4 两项关键修复</b>：<br>
+      • <b>树冠摇曳白影/双层描边已消除</b>：此前静态高度图 <code>uCtrl</code> 的法线亮边与 <code>contactAO</code> 暗边钉死在树冠原位，视频树一晃动就露出残留外框；现已改为仅对静态 A（建筑/石碑/石头）保留立体法线亮边，对动态 C（树林/花草/瀑布）关闭静态法线亮边与边缘硬描边。<br>
+      • <b>全树林动态均衡升级（NE 新片）</b>：左上暗绿橡树振幅提升 <b>2.4×</b>、白桦后方暗绿圆树提升 <b>1.8×</b>，与 4 棵白桦及草地白黄野花同频随风摇曳，石碑与土路 <code>100%</code> 保持 Retina 静图 A。
     </div>
   </div>
 </div>
@@ -152,6 +151,10 @@ void main() {
 
   float hAbove = max(0.0, h0 - DATUM);
   float onWater = 1.0 - smoothstep(DATUM - 0.042, DATUM - 0.012, h0);
+  // Any Dynamic-C region (moving trees, trunks, bushes, flowers, waterfalls) MUST NOT apply frozen static uCtrl normal bevels or contactAO,
+  // otherwise swaying trees leave a bright/dark ghost outline on their old resting silhouette! Static-A buildings/stones keep 100% 3D surfShade & contactAO.
+  float movingVeg = smoothstep(0.08, 0.52, motM);
+
   vec2 px1 = 2.0 / uTexSize, px2 = 6.0 / uTexSize;
   float hx = (sampleH(vUv+vec2(px1.x,0))-sampleH(vUv-vec2(px1.x,0)))*8.8 + (sampleH(vUv+vec2(px2.x,0))-sampleH(vUv-vec2(px2.x,0)))*5.4;
   float hy = (sampleH(vUv+vec2(0,px1.y))-sampleH(vUv-vec2(0,px1.y)))*8.8 + (sampleH(vUv+vec2(0,px2.y))-sampleH(vUv-vec2(0,px2.y)))*5.4;
@@ -179,10 +182,12 @@ void main() {
       float rayZ = h0 + (distPx * tanEl) / hWorldPx + rayBias;
       vec3 cs = sampleCtrl(suv);
       float tailFade = 1.0 - smoothstep(0.75, 1.0, frac);
-      float soft = (softBase + softSlope * distPx) * mix(1.0, 1.32, cs.g);
+      float soft = (softBase + softSlope * distPx) * mix(1.0, 2.35, cs.g);
       float hit = clamp((cs.r - rayZ) / soft, 0.0, 1.0) * tailFade;
       solidSh = max(solidSh, hit * (1.0 - cs.g));
-      float fHit = hit * cs.g;
+      // Softly ramp foliage cast-shadow away from the swaying canopy rim (zero hard cookie-cutter outline!)
+      float folEdgeRamp = mix(1.0, smoothstep(4.0, 18.0, distPx), movingVeg);
+      float fHit = hit * cs.g * folEdgeRamp;
       folSh = max(folSh, fHit);
       if (fHit > 0.02) { float nw = fHit * (1.4 - 0.8 * frac); folUvSum += suv * nw; folWgtSum += nw; }
     }
@@ -199,9 +204,11 @@ void main() {
   }
   float hNeigh = 0.25 * (sampleH(vUv + vec2(px1.x, 0.0)) + sampleH(vUv - vec2(px1.x, 0.0))
                        + sampleH(vUv + vec2(0.0, px1.y)) + sampleH(vUv - vec2(0.0, px1.y)));
-  float contactAO = 1.0 - clamp((hNeigh - h0) * 2.4, 0.0, 0.20);
+  // Disable static height-cliff contactAO and normal-bevel rim inside moving C-video canopy envelopes!
+  float contactAO = mix(1.0 - clamp((hNeigh - h0) * 2.4, 0.0, 0.20), 1.0, movingVeg);
   float shadowVis = 1.0 - clamp(shadow * uShStr, 0.0, 1.0);
-  float surfShade = clamp(1.0 + clamp(hAbove / 0.10, 0.0, 1.0) * uDirWeight * ((clamp(dot(N, uLightDir), 0.0, 1.0) - 0.50) * 0.62), 0.58, 1.22);
+  float rawSurfShade = clamp(1.0 + clamp(hAbove / 0.10, 0.0, 1.0) * uDirWeight * ((clamp(dot(N, uLightDir), 0.0, 1.0) - 0.50) * 0.62), 0.58, 1.22);
+  float surfShade = mix(rawSurfShade, 1.0, movingVeg);
   vec3 col = alb * (uSkyAmb + uSunDirect * surfShade * shadowVis) * contactAO;
 
   // NW Campfire occluded real-time warm light at night
@@ -308,10 +315,10 @@ function evalLight(hRaw) {
 }
 
 const ZCFG = {
-  ne: { title: "NE · 全林白桦橡树与花海（20.7% 静物 A + 79.3% 活物 C）", ratio: "20.7% A / 79.3% C", size: "683 KB（iOS 8s HEVC）",
-        vid: "./route_ac/ne_omni_web.mp4?v=3", sta: "./route_c/ne_static_916.jpg?v=3", ctrl: "./route_c/ne_ctrl_916.png?v=3", mask: "./route_ac/ne_motion_mask.png?v=3", gain: [0.9327, 0.9389, 0.9687] },
+  ne: { title: "NE · 全林橡树白桦与花海（20.7% 静物 A + 79.3% 活物 C）", ratio: "20.7% A / 79.3% C", size: "761 KB（iOS 8s HEVC）",
+        vid: "./route_ac/ne_omni_web.mp4?v=4", sta: "./route_c/ne_static_916.jpg?v=4", ctrl: "./route_c/ne_ctrl_916.png?v=4", mask: "./route_ac/ne_motion_mask.png?v=4", gain: [0.9350, 0.9389, 0.9704] },
   nw: { title: "NW · 破损静止水车与全林双瀑（25.8% 静物 A + 74.2% 活物 C）", ratio: "25.8% A / 74.2% C", size: "~700 KB（iOS 8s HEVC）",
-        vid: "./route_ac/nw_omni_web.mp4?v=3", sta: "./route_ac/nw_static_broken_916.jpg?v=3", ctrl: "./route_c/nw_ctrl_916.png?v=3", mask: "./route_ac/nw_motion_mask.png?v=3", gain: [1.0101, 1.0061, 0.9890] },
+        vid: "./route_ac/nw_omni_web.mp4?v=4", sta: "./route_ac/nw_static_broken_916.jpg?v=4", ctrl: "./route_c/nw_ctrl_916.png?v=4", mask: "./route_ac/nw_motion_mask.png?v=4", gain: [1.0101, 1.0061, 0.9890] },
 };
 let curZ = "ne", hour = 15.0, playHr = false, mode = 0;
 const bank = {};
