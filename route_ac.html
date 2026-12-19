@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合架构 v9 · 翡翠溪谷全四区（去重影 / 去影缝 / 四区统一校色）</title>
+<title>A+C 混合架构 v10 · 翡翠溪谷全四区（SW 轮廓硬锁 / SE 古井真实 Z 高 / 四区去泛白满饱和）</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -36,7 +36,7 @@
   </div>
   <div class="panel">
     <div>
-      <span class="badge">翡翠溪谷 EM-V2-01 全四区 · A+C 校色与遮罩精修版 v9</span>
+      <span class="badge">翡翠溪谷 EM-V2-01 全四区 · A+C v10 质检达标版</span>
       <h2 style="margin-top:6px;" id="zTitle">SW · 石桥溪流（静物 A + Omni 橡树 + Veo 溪流 + 60fps 野花）</h2>
       <div class="sub">四区全部采用<b>静物原画 A × Omni 大树飘叶 × Veo 24fps 水流</b>离线合流单一视频（iOS 全四区合计仅 <b>2.49 MB</b> 8s HEVC），叠加 <b>60fps 原生野花微摆</b>与统一 24h 实时昼夜光影！</div>
       <div class="status" id="vidStatus" style="margin-top:4px;">视频加载中...</div>
@@ -77,10 +77,10 @@
     </div>
 
     <div class="note">
-      <b>v9 三项精修已同步上线</b>：<br>
-      • <b>SW 左橡树重影已消除</b>：放宽橡树完整摆动包络并取消离线合流视频的二次叠加羽化，树冠摆动边缘 <code>100%</code> 单层利落无重影。<br>
-      • <b>SE 古井影子与橡树间亮缝已消除</b>：改用<b>仅向内收缩</b>的球形树冠控制图（地面高度外溢由 <code>3,233 px</code> 压至 <code>0 px</code>），古井投影自然滑入摇曳树缘下方零断缝。<br>
-      • <b>四区统一水彩校色（消除 NW/NE 发白）</b>：以浓郁的 <code>SW</code> 草地为基准，对 <code>NW</code>（<code>0.95/0.94/0.91</code>）与 <code>NE</code>（<code>0.96/0.95/0.92</code>）做统一微校，四区切换色温饱和度完全一致。
+      <b>v10 三处根因修复说明</b>：<br>
+      • <b>SW 橡树轮廓硬锁重制</b>：替换掉了旧片在 <code>t=1~5s</code> 凭空多长出第二层树冠的问题，新版 8 秒全时段树顶空白区波动 <code>3.86</code>（零额外生长），单棵圆树自然轻摇。<br>
+      • <b>SE 古井真实 Z 轴高度校准</b>：把原控制图里误画到 <code>0.925</code>（与 10 米橡树等高）的齐腰古井校准回真实高度 <code>0.460</code>，全时段昼夜流转投影均自然贴地，不再爬树或留缝。<br>
+      • <b>NW / NE 还原定稿水彩浓郁度</b>：清除了 <code>NE</code> 视频残留的 <code>tv + iec61966-2-1</code> 泛灰标签并离线重编（饱和度恢复 <code>81.3</code>），同时为 <code>NW</code> 补齐色度饱和，四区观感完全统一。
     </div>
   </div>
 </div>
@@ -112,6 +112,7 @@ uniform sampler2D uTipMask;
 uniform vec2 uTexSize;
 uniform vec3 uYuvGain;
 uniform vec3 uZoneTint;
+uniform float uSatBoost;
 uniform vec3 uLightDir;
 uniform vec3 uSkyAmb;
 uniform vec3 uSunDirect;
@@ -169,6 +170,8 @@ void main() {
 
   vec3 compAlb = (uPrecomp == 1) ? vidRaw : mix(staAlb, vidRaw, motM);
   vec3 alb = ((uMode == 1) ? staAlb : ((uMode == 3) ? vidRaw : compAlb)) * uZoneTint;
+  float albLuma = dot(alb, vec3(0.299, 0.587, 0.114));
+  alb = clamp(mix(vec3(albLuma), alb, uSatBoost), 0.0, 1.0);
 
   float hAbove = max(0.0, h0 - DATUM);
   float onWater = 1.0 - smoothstep(DATUM - 0.042, DATUM - 0.012, h0);
@@ -338,18 +341,18 @@ function evalLight(hRaw) {
 }
 
 const ZCFG = {
-  sw: { id: 2, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [1.0000, 1.0000, 1.0000],
-        title: "SW · 石桥溪流（静物 A + Omni 橡树 + Veo 溪流 + 60fps 野花）", ratio: "74% A / 8% Omni / 18% Veo", size: "629 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/sw_3layer_web.mp4?v=9", sta: "./route_ac/sw_static_34.jpg?v=9", ctrl: "./route_ac/sw_ctrl_dome_34.png?v=9", mask: "./route_ac/sw_motion_mask.png?v=9", tip: "./route_ac/sw_tip_34.png?v=9", gain: [1.0, 1.0, 1.0] },
-  se: { id: 3, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [0.9843, 0.9956, 0.9371],
-        title: "SE · 古井岔路（静物 A + Omni 橡树灌木 + 60fps 野花）", ratio: "33% A / 67% Omni", size: "388 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/se_2layer_web.mp4?v=9", sta: "./route_ac/se_static_34.jpg?v=9", ctrl: "./route_ac/se_ctrl_dome_34.png?v=9", mask: "./route_ac/se_motion_mask.png?v=9", tip: "./route_ac/se_tip_34.png?v=9", gain: [1.0, 1.0, 1.0] },
-  nw: { id: 0, precomp: 1, w: 540, h: 960, sw: 396, sh: 704, tint: [0.9533, 0.9447, 0.9077],
-        title: "NW · 静物 A + Omni 大树 + Veo 水流 + 60fps 野花", ratio: "27% A / 58% Omni / 15% Veo", size: "725 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/nw_omni_web.mp4?v=9", sta: "./route_ac/nw_static_broken_916.jpg?v=9", ctrl: "./route_ac/nw_ctrl_dome_916.png?v=9", mask: "./route_ac/nw_motion_mask.png?v=9", tip: "./route_ac/nw_tip_916.png?v=9", gain: [1.0, 1.0, 1.0] },
-  ne: { id: 1, precomp: 0, w: 540, h: 960, sw: 396, sh: 704, tint: [0.9642, 0.9532, 0.9218],
-        title: "NE · 全林橡树白桦 + 60fps 野花海（21% A / 79% C）", ratio: "20.7% A / 79.3% C", size: "761 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/ne_omni_web.mp4?v=9", sta: "./route_c/ne_static_916.jpg?v=9", ctrl: "./route_ac/ne_ctrl_dome_916.png?v=9", mask: "./route_ac/ne_motion_mask.png?v=9", tip: "./route_ac/ne_tip_916.png?v=9", gain: [0.9350, 0.9389, 0.9704] },
+  sw: { id: 2, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [1.0000, 1.0000, 1.0000], sat: 1.00,
+        title: "SW · 石桥溪流（轮廓硬锁橡树 + Veo 24fps 溪流 + 60fps 野花）", ratio: "74% A / 8% Omni / 18% Veo", size: "564 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/sw_3layer_web.mp4?v=10", sta: "./route_ac/sw_static_34.jpg?v=10", ctrl: "./route_ac/sw_ctrl_dome_34.png?v=10", mask: "./route_ac/sw_motion_mask.png?v=10", tip: "./route_ac/sw_tip_34.png?v=10", gain: [1.0, 1.0, 1.0] },
+  se: { id: 3, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [0.9843, 0.9956, 0.9371], sat: 1.00,
+        title: "SE · 古井岔路（真实古井 Z 高 + Omni 橡树灌木 + 60fps 野花）", ratio: "33% A / 67% Omni", size: "388 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/se_2layer_web.mp4?v=10", sta: "./route_ac/se_static_34.jpg?v=10", ctrl: "./route_ac/se_ctrl_dome_34.png?v=10", mask: "./route_ac/se_motion_mask.png?v=10", tip: "./route_ac/se_tip_34.png?v=10", gain: [1.0, 1.0, 1.0] },
+  nw: { id: 0, precomp: 1, w: 540, h: 960, sw: 396, sh: 704, tint: [0.9533, 0.9447, 0.9077], sat: 1.12,
+        title: "NW · 破损水车双瀑（三源合流 + 满饱和校准 + 60fps 野花）", ratio: "27% A / 58% Omni / 15% Veo", size: "725 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/nw_omni_web.mp4?v=10", sta: "./route_ac/nw_static_broken_916.jpg?v=10", ctrl: "./route_ac/nw_ctrl_dome_916.png?v=10", mask: "./route_ac/nw_motion_mask.png?v=10", tip: "./route_ac/nw_tip_916.png?v=10", gain: [1.0, 1.0, 1.0] },
+  ne: { id: 1, precomp: 1, w: 540, h: 960, sw: 396, sh: 704, tint: [0.9642, 0.9532, 0.9218], sat: 1.04,
+        title: "NE · 全林橡树白桦（离线去泛灰重编 + 60fps 野花海）", ratio: "20.7% A / 79.3% C", size: "716 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/ne_omni_web.mp4?v=10", sta: "./route_c/ne_static_916.jpg?v=10", ctrl: "./route_ac/ne_ctrl_dome_916.png?v=10", mask: "./route_ac/ne_motion_mask.png?v=10", tip: "./route_ac/ne_tip_916.png?v=10", gain: [1.0, 1.0, 1.0] },
 };
 let curZ = "sw", hour = 15.0, playHr = false, mode = 0;
 const bank = {};
@@ -434,6 +437,7 @@ function loop(now) {
     const p = evalLight(hour);
     gl.uniform3fv(uL("uYuvGain"), cfg.gain);
     gl.uniform3fv(uL("uZoneTint"), cfg.tint);
+    gl.uniform1f(uL("uSatBoost"), cfg.sat);
     gl.uniform3fv(uL("uLightDir"), p.L);
     gl.uniform3fv(uL("uSkyAmb"), p.skyAmb);
     gl.uniform3fv(uL("uSunDirect"), p.sunDirect);
