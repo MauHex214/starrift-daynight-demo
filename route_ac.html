@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合架构 v6 · NW 与 NE 双区全植被正式版（静物 A × 活物 C × 24h 光影）</title>
+<title>A+C 混合架构 v7 · 离线三源合流（静物 A + Omni 大树 + Veo 24fps 水流）× 60fps 原生野花</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -36,20 +36,20 @@
   </div>
   <div class="panel">
     <div>
-      <span class="badge">A + C 混合架构 v6 · NW + NE 双区全植被正式达标版</span>
-      <h2 style="margin-top:6px;" id="zTitle">NW · 破损静止水车与全林双瀑（26.4% 静物 A + 73.6% 活物 C）</h2>
-      <div class="sub">严格按<b>静/动语义分工</b>：磨坊、破损静止水车、石碑、石块、营火石圈与土路全部取 <b>Retina 原画静图 A</b>；全部乔木、灌木、草地野花、瀑布与溪流透出 <b>Omni 1.2 Flash</b> 8s 闭环动态，再统一过 24h 实时光影着色器。</div>
+      <span class="badge">A + C 三源合流版 v7 · 离线合流单视频 + 60fps 细花草</span>
+      <h2 style="margin-top:6px;" id="zTitle">NW · 静物 A + Omni 大树 + Veo 水流 + 60fps 野花</h2>
+      <div class="sub">按你的思路将 <b>静物原画 A（27.0%）+ Omni 大树飘叶（57.9%）+ Veo 24fps 瀑布溪流（15.0%）</b>离线合流成<b>单一 24fps 闭环视频</b>（iOS 运行时只解 1 路视频、零额外解码开销），再叠加 <b>60fps 原生花草微摆着色器</b>补齐左下细小野花，统一过 24h 光影！</div>
       <div class="status" id="vidStatus" style="margin-top:4px;">视频加载中...</div>
     </div>
 
     <div class="row">
-      <button class="zbtn active" data-z="nw" onclick="setZ('nw')">🏚️ NW 破损水车与双瀑（新片）</button>
-      <button class="zbtn" data-z="ne" onclick="setZ('ne')">🌿 NE 全林花海（新片）</button>
+      <button class="zbtn active" data-z="nw" onclick="setZ('nw')">🏚️ NW 三源合流+60fps花草</button>
+      <button class="zbtn" data-z="ne" onclick="setZ('ne')">🌿 NE 全林+60fps花海</button>
     </div>
 
     <div class="stat-grid">
-      <div class="stat"><b id="sRatio">26.4% A / 73.6% C</b><span>静物 A / 活物 C 占比</span></div>
-      <div class="stat"><b id="sSize">643 KB（iOS 8s HEVC）</b><span>实测遮罩编码包体</span></div>
+      <div class="stat"><b id="sRatio">27% A / 58% Omni / 15% Veo</b><span>离线三源像素占比</span></div>
+      <div class="stat"><b id="sSize">725 KB（iOS 8s 单路 HEVC）</b><span>实测合流编码包体</span></div>
     </div>
 
     <div class="ctrl">
@@ -73,9 +73,9 @@
     </div>
 
     <div class="note">
-      <b>v6 双区双新片实测结果</b>：<br>
-      • <b>NW（已换装破损水车全林新片）</b>：磨坊后改画为自然落地的匀称橡树；破损生苔水车、石墩、磨坊与营火石圈 <code>100%</code> 保持静态 A 纹丝不动；水车底部已恢复平缓青蓝细波（零大白浪），双瀑溪流、上方橡树、右侧新橡树、左下树冠与飘叶同频律动，实测 iOS 8s HEVC 仅 <b>643 KB</b>。<br>
-      • <b>NE（全林均衡新片）</b>：左上橡树、中景暗绿圆树、4 棵白桦与路边白黄野花同频轻摇，石碑与土路 <code>100%</code> 静态 A，实测 iOS 8s HEVC <b>761 KB</b>。
+      <b>v7 离线三源合流 + 60fps 花草实测结论</b>：<br>
+      • <b>NW（单路合流视频 725 KB）</b>：静物（磨坊、破损静止水车、石墩、营火）吃 <code>Retina A</code>；三棵大树与飘叶吃 <code>Omni 1.2 Flash</code>（零幻觉新树）；上下双瀑与全段溪流吃 <code>Veo 3.1 Lite</code>（顺滑连续流水，Veo 在草地上乱长的新树与营火被水道遮罩 <code>100%</code> 裁除）；左下角及全草地白黄细小野花由 <code>60fps sr_grasstip_mask</code> 实时驱动，零死角自然微摆。<br>
+      • <b>NE（单路 761 KB）</b>：全林橡树白桦与飘叶吃 <code>Omni</code>，同步叠加 <code>60fps</code> 细野花微摆，石碑与土路 <code>100%</code> 静态 A。
     </div>
   </div>
 </div>
@@ -103,6 +103,7 @@ uniform sampler2D uVideo;
 uniform sampler2D uStatic;
 uniform sampler2D uCtrl;
 uniform sampler2D uMask;
+uniform sampler2D uTipMask;
 uniform vec2 uTexSize;
 uniform vec3 uYuvGain;
 uniform vec3 uLightDir;
@@ -134,11 +135,23 @@ float radialGlow(vec2 uv, vec2 c, float radPx, float pwr) {
 }
 
 void main() {
-  vec3 vidRaw = texture2D(uVideo, vUv).rgb * uYuvGain;
-  vec3 staAlb = texture2D(uStatic, vUv).rgb;
-  float motM  = texture2D(uMask, vUv).r;
   vec3 ctrl0  = sampleCtrl(vUv);
   float h0 = ctrl0.r, fol0 = ctrl0.g, winM = ctrl0.b;
+  float motM  = texture2D(uMask, vUv).r;
+
+  // 60fps native wildflower & grass-tip micro-sway strictly on painted fine meadow flowers (0 px on buildings, trees, water, flat grass!)
+  vec2 tipData = texture2D(uTipMask, vUv).rg;
+  float tipW = tipData.r * (1.0 - smoothstep(0.08, 0.25, fol0)) * smoothstep(DATUM - 0.01, DATUM + 0.005, h0) * (1.0 - smoothstep(DATUM + 0.06, DATUM + 0.14, h0));
+  vec2 flowerUv = vUv;
+  if (tipW > 0.02 && uMode != 2) {
+    float gust = 0.55 + 0.45 * sin(uTime * 1.18 - (vUv.x * 3.8 + vUv.y * 2.4));
+    float ph = tipData.g * 6.2831 + vUv.x * 16.0 + vUv.y * 12.0;
+    float sway = (0.35 * gust + 0.65 * sin(uTime * 2.35 + ph) * (0.45 + 0.55 * gust)) * tipW;
+    flowerUv = clamp(vUv - vec2(sway * 1.55, sway * 0.42) / uTexSize, vec2(0.001), vec2(0.999));
+  }
+
+  vec3 vidRaw = texture2D(uVideo, flowerUv).rgb * uYuvGain;
+  vec3 staAlb = texture2D(uStatic, flowerUv).rgb;
 
   if (uMode == 2) {
     // Visualize A+C split: dark tinted static A + bright emerald highlight where C video is active
@@ -269,7 +282,7 @@ const q = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q);
 gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
 const aPos = gl.getAttribLocation(prog, "aPos"); gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 const uL = n => gl.getUniformLocation(prog, n);
-gl.uniform1i(uL("uVideo"), 0); gl.uniform1i(uL("uStatic"), 1); gl.uniform1i(uL("uCtrl"), 2); gl.uniform1i(uL("uMask"), 3);
+gl.uniform1i(uL("uVideo"), 0); gl.uniform1i(uL("uStatic"), 1); gl.uniform1i(uL("uCtrl"), 2); gl.uniform1i(uL("uMask"), 3); gl.uniform1i(uL("uTipMask"), 4);
 gl.uniform2f(uL("uTexSize"), W, H);
 
 // 1:1 synced with valley.html calibrated 19-keyframe lighting table
@@ -318,10 +331,10 @@ function evalLight(hRaw) {
 }
 
 const ZCFG = {
-  nw: { title: "NW · 破损静止水车与全林双瀑（26.4% 静物 A + 73.6% 活物 C）", ratio: "26.4% A / 73.6% C", size: "643 KB（iOS 8s HEVC）",
-        vid: "./route_ac/nw_omni_web.mp4?v=6", sta: "./route_ac/nw_static_broken_916.jpg?v=6", ctrl: "./route_ac/nw_ctrl_dome_916.png?v=6", mask: "./route_ac/nw_motion_mask.png?v=6", gain: [0.9561, 0.9210, 1.0263] },
-  ne: { title: "NE · 全林橡树白桦与花海（20.7% 静物 A + 79.3% 活物 C）", ratio: "20.7% A / 79.3% C", size: "761 KB（iOS 8s HEVC）",
-        vid: "./route_ac/ne_omni_web.mp4?v=6", sta: "./route_c/ne_static_916.jpg?v=6", ctrl: "./route_ac/ne_ctrl_dome_916.png?v=6", mask: "./route_ac/ne_motion_mask.png?v=6", gain: [0.9350, 0.9389, 0.9704] },
+  nw: { title: "NW · 静物 A + Omni 大树 + Veo 水流 + 60fps 野花", ratio: "27% A / 58% Omni / 15% Veo", size: "725 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/nw_omni_web.mp4?v=7", sta: "./route_ac/nw_static_broken_916.jpg?v=7", ctrl: "./route_ac/nw_ctrl_dome_916.png?v=7", mask: "./route_ac/nw_motion_mask.png?v=7", tip: "./route_ac/nw_tip_916.png?v=7", gain: [1.0, 1.0, 1.0] },
+  ne: { title: "NE · 全林橡树白桦 + 60fps 野花海（21% A / 79% C）", ratio: "20.7% A / 79.3% C", size: "761 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/ne_omni_web.mp4?v=7", sta: "./route_c/ne_static_916.jpg?v=7", ctrl: "./route_ac/ne_ctrl_dome_916.png?v=7", mask: "./route_ac/ne_motion_mask.png?v=7", tip: "./route_ac/ne_tip_916.png?v=7", gain: [0.9350, 0.9389, 0.9704] },
 };
 let curZ = "nw", hour = 15.0, playHr = false, mode = 0;
 const bank = {};
@@ -347,6 +360,7 @@ for (const z of ["nw", "ne"]) {
   loadImgTex(ZCFG[z].sta, t => bank[z].sta = t);
   loadImgTex(ZCFG[z].ctrl, t => bank[z].ctrl = t);
   loadImgTex(ZCFG[z].mask, t => bank[z].mask = t);
+  loadImgTex(ZCFG[z].tip,  t => bank[z].tip  = t);
 }
 
 function setZ(z) {
@@ -384,7 +398,7 @@ function loop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
   if (playHr) { hour = (hour + dt * 0.45) % 24.0; document.getElementById("hrSlider").value = hour.toFixed(2); updateHrUI(); }
   const b = bank[curZ];
-  if (b && b.sta && b.ctrl && b.mask) {
+  if (b && b.sta && b.ctrl && b.mask && b.tip) {
     gl.viewport(0, 0, W, H);
     gl.activeTexture(gl.TEXTURE0);
     if (vidReady && vid.readyState >= 2) {
@@ -396,6 +410,7 @@ function loop(now) {
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b.sta);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, b.ctrl);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, b.mask);
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, b.tip);
 
     const p = evalLight(hour);
     gl.uniform3fv(uL("uYuvGain"), ZCFG[curZ].gain);
