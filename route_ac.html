@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合架构 v37 · 翡翠溪谷 12 区 L 形大世界（EM-V2-01/02/03 · 双水区三层合流 + 24 组可移动动态事件）</title>
+<title>A+C 混合架构 v38 · 翡翠溪谷 12 区 L 形大世界（EM-V2-01/02/03 · 双水区三层合流 + 芦苇风摆 + 24 组动态事件）</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -36,7 +36,7 @@
   </div>
   <div class="panel">
     <div>
-      <span class="badge">翡翠溪谷 12 区 L 形大世界 · v37（EM-V2-01 + 东块 02 + 南块 03 · 零飘叶纯净微风）</span>
+      <span class="badge">翡翠溪谷 12 区 L 形大世界 · v38（EM-V2-01 + 东块 02 + 南块 03 · 芦苇随风摇摆修复）</span>
       <h2 style="margin-top:6px;" id="zTitle">南NW · 垂柳芦苇木栈渡口（EM-V2-03 三层合流 · 561 KB）</h2>
       <div class="sub">西/东/南三大块共 <b>12 个全 3:4（540×720）分区</b> 并接入 <b>24 个可移动临时事件位（12 区 × 2 事件）</b>；新增南扩四区含双水区三层合流（渡口水湾 + 踏脚石溪流）、果园石仓双暖窗与旅人凉亭挂灯，四区 HEVC 合计仅 <b>1.44 MB</b>。</div>
       <div class="status" id="vidStatus" style="margin-top:4px;">视频加载中...</div>
@@ -221,7 +221,9 @@ void main() {
     float bFlut = sin(uTime * 1.85 + vUv.x * 22.0 + vUv.y * 16.0) * 0.45 + cos(uTime * 1.42 - vUv.x * 17.0 + vUv.y * 20.0) * 0.30;
     float swayBx = (0.68 * bGust + 0.32 * bFlut) * env * bushW;
     float swayBy = (0.24 * cos(uTime * 1.30 + vUv.x * 14.0) + 0.16 * bFlut) * env * bushW;
-    vec2 offPx = vec2((sway * 1.75 + swayBx * 1.65) * wDir, sway * 0.48 + swayBy * 0.48);
+    float bushAmpX = (uZoneId == 8 || uZoneId == 10) ? 3.40 : 1.65;
+    float bushAmpY = (uZoneId == 8 || uZoneId == 10) ? 0.72 : 0.48;
+    vec2 offPx = vec2((sway * 1.75 + swayBx * bushAmpX) * wDir, sway * 0.48 + swayBy * bushAmpY);
     flowerUv = clamp(vUv - offPx / uTexSize, vec2(0.001), vec2(0.999));
   }
 
@@ -546,7 +548,7 @@ const ZCFG = {
   s1_nw: { id: 8, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, windDir: -1.0, tint: [1.0, 1.0, 1.0], sat: 1.00,
         gust: [0.35,0.42,0.65,0.86,1.00,0.95,0.84,0.55,0.60,0.54,0.42,0.43,0.42,0.37,0.38,0.37],
         title: "南NW · 垂柳芦苇木栈渡口（EM-V2-03 三层合流 · 垂柳 + 碧潭水波）", ratio: "54% A / 21% Omni / 25% Veo", size: "561 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/s1_nw_web.mp4?v=37", sta: "./route_ac/s1_nw_static_34.jpg?v=37", ctrl: "./route_ac/s1_nw_ctrl_dome_34.png?v=37", mask: "./route_ac/s1_nw_motion_mask_34.png?v=37", tip: "./route_ac/s1_nw_tip_34.png?v=37", gain: [1.0, 1.0, 1.0] },
+        vid: "./route_ac/s1_nw_web.mp4?v=37", sta: "./route_ac/s1_nw_static_34.jpg?v=37", ctrl: "./route_ac/s1_nw_ctrl_dome_34.png?v=38", mask: "./route_ac/s1_nw_motion_mask_34.png?v=37", tip: "./route_ac/s1_nw_tip_34.png?v=38", gain: [1.0, 1.0, 1.0] },
   s1_ne: { id: 9, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, windDir: -1.0, tint: [1.0, 1.0, 1.0], sat: 1.00,
         gust: [0.35,0.36,0.58,0.90,0.94,0.74,1.00,0.90,0.67,0.88,0.66,0.81,0.76,0.53,0.58,0.42],
         title: "南NE · 溪南石砌果园仓（EM-V2-03 · 五株苹果树 + 双暖窗）", ratio: "76% A / 24% Omni", size: "281 KB（iOS 8s 单路 HEVC）",
@@ -554,7 +556,7 @@ const ZCFG = {
   s1_sw: { id: 10, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, windDir: -1.0, tint: [1.0, 1.0, 1.0], sat: 1.00,
         gust: [0.38,0.43,0.86,1.00,0.78,0.38,0.69,0.61,0.35,0.53,0.35,0.51,0.44,0.44,0.67,0.43],
         title: "南SW · 苇塘踏脚石滩（EM-V2-03 三层合流 · 踏脚石全段不断流）", ratio: "62% A / 10% Omni / 28% Veo", size: "496 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/s1_sw_web.mp4?v=37", sta: "./route_ac/s1_sw_static_34.jpg?v=37", ctrl: "./route_ac/s1_sw_ctrl_dome_34.png?v=37", mask: "./route_ac/s1_sw_motion_mask_34.png?v=37", tip: "./route_ac/s1_sw_tip_34.png?v=37", gain: [1.0, 1.0, 1.0] },
+        vid: "./route_ac/s1_sw_web.mp4?v=37", sta: "./route_ac/s1_sw_static_34.jpg?v=37", ctrl: "./route_ac/s1_sw_ctrl_dome_34.png?v=38", mask: "./route_ac/s1_sw_motion_mask_34.png?v=37", tip: "./route_ac/s1_sw_tip_34.png?v=38", gain: [1.0, 1.0, 1.0] },
   s1_se: { id: 11, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, windDir: -1.0, tint: [1.0, 1.0, 1.0], sat: 1.00,
         gust: [0.35,0.39,0.78,0.84,0.57,0.94,1.00,0.70,0.57,0.72,0.43,0.75,0.84,0.66,0.37,0.45],
         title: "南SE · 南境旅人凉亭与岔路碑（EM-V2-03 · 檐下暖灯 + 东南双出口）", ratio: "96% A / 4% Omni", size: "137 KB（iOS 8s 单路 HEVC）",
