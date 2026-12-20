@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合架构 v36 · 翡翠溪谷 8 区东扩（EM-V2-01 + EM-V2-02 · 零落叶原帧树摆 + 16 组可移动动态事件）</title>
+<title>A+C 混合架构 v37 · 翡翠溪谷 12 区 L 形大世界（EM-V2-01/02/03 · 双水区三层合流 + 24 组可移动动态事件）</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -36,9 +36,9 @@
   </div>
   <div class="panel">
     <div>
-      <span class="badge">翡翠溪谷 8 区全图 · v36（EM-V2-01 + 东扩 EM-V2-02 · 零飘叶纯净微风）</span>
-      <h2 style="margin-top:6px;" id="zTitle">东NW · 林畔守林人小屋（EM-V2-02 全 3:4 · 290 KB）</h2>
-      <div class="sub">东西两块共 <b>8 个全 3:4（540×720）分区</b> 并接入 <b>16 个可移动临时事件位（8 区 × 2 事件）</b>；东扩四区 iOS HEVC 合计仅 <b>862 KB</b>，支持 24h 实时昼夜光影、守林小屋双暖窗、星纹石拱门微光与随身提灯/炭盆暖光。</div>
+      <span class="badge">翡翠溪谷 12 区 L 形大世界 · v37（EM-V2-01 + 东块 02 + 南块 03 · 零飘叶纯净微风）</span>
+      <h2 style="margin-top:6px;" id="zTitle">南NW · 垂柳芦苇木栈渡口（EM-V2-03 三层合流 · 561 KB）</h2>
+      <div class="sub">西/东/南三大块共 <b>12 个全 3:4（540×720）分区</b> 并接入 <b>24 个可移动临时事件位（12 区 × 2 事件）</b>；新增南扩四区含双水区三层合流（渡口水湾 + 踏脚石溪流）、果园石仓双暖窗与旅人凉亭挂灯，四区 HEVC 合计仅 <b>1.44 MB</b>。</div>
       <div class="status" id="vidStatus" style="margin-top:4px;">视频加载中...</div>
     </div>
 
@@ -51,12 +51,20 @@
       <button class="zbtn" data-z="se" onclick="setZ('se')">🪣 SE 真实井高全 3:4</button>
     </div>
     <div class="row">
-      <button class="zbtn active" data-z="e2_nw" onclick="setZ('e2_nw')">🏡 东NW 守林小屋（新）</button>
-      <button class="zbtn" data-z="e2_ne" onclick="setZ('e2_ne')">🏛️ 东NE 星纹拱门（新）</button>
+      <button class="zbtn" data-z="e2_nw" onclick="setZ('e2_nw')">🏡 东NW 守林小屋</button>
+      <button class="zbtn" data-z="e2_ne" onclick="setZ('e2_ne')">🏛️ 东NE 星纹拱门</button>
     </div>
     <div class="row">
-      <button class="zbtn" data-z="e2_sw" onclick="setZ('e2_sw')">🪵 东SW 牧道木栅（新）</button>
-      <button class="zbtn" data-z="e2_se" onclick="setZ('e2_se')">🌾 东SE 麦垛石墙（新）</button>
+      <button class="zbtn" data-z="e2_sw" onclick="setZ('e2_sw')">🪵 东SW 牧道木栅</button>
+      <button class="zbtn" data-z="e2_se" onclick="setZ('e2_se')">🌾 东SE 麦垛石墙</button>
+    </div>
+    <div class="row">
+      <button class="zbtn active" data-z="s1_nw" onclick="setZ('s1_nw')">⛵ 南NW 芦苇渡口（新）</button>
+      <button class="zbtn" data-z="s1_ne" onclick="setZ('s1_ne')">🍎 南NE 溪南果仓（新）</button>
+    </div>
+    <div class="row">
+      <button class="zbtn" data-z="s1_sw" onclick="setZ('s1_sw')">🪨 南SW 踏脚石滩（新）</button>
+      <button class="zbtn" data-z="s1_se" onclick="setZ('s1_se')">🏮 南SE 旅人凉亭（新）</button>
     </div>
 
     <div class="stat-grid">
@@ -416,6 +424,23 @@ void main() {
   if (uZoneId == 5 && uNightAmt > 0.22) {
     col += vec3(0.75, 0.88, 1.0) * radialGlow(vUv, vec2(0.5571, 0.4106), 20.0, 2.2) * clamp((uNightAmt-0.22)/0.78, 0.0, 1.0) * (0.65 + 0.35*sin(uTime*2.1)) * 0.68;
   }
+  // S1-NE Orchard Stone Fruit Barn warm glowing windows at dusk/night
+  if (uZoneId == 9 && uWinStr > 0.01) {
+    float winEmit = smoothstep(0.18, 0.78, winM) * uWinStr;
+    float mullion = smoothstep(0.10, 0.34, dot(alb, vec3(0.3, 0.59, 0.11)));
+    col += vec3(1.18, 0.78, 0.32) * winEmit * (0.30 + 0.70 * mullion);
+    float sp1 = radialGlow(vUv, vec2(0.5976, 0.4337), 42.0, 2.2);
+    float sp2 = radialGlow(vUv, vec2(0.7099, 0.3996), 42.0, 2.2);
+    col += alb * vec3(1.20, 0.74, 0.28) * (sp1 + sp2) * uWinStr * 0.50;
+  }
+  // S1-SE Wayside Timber Pavilion warm hanging lantern at dusk/night
+  if (uZoneId == 11 && uWinStr > 0.01) {
+    float lanFlk = 0.95 + 0.05 * sin(uTime * 4.8);
+    float lanEmit = smoothstep(0.15, 0.75, winM) * uWinStr * lanFlk;
+    col += vec3(1.30, 0.84, 0.34) * lanEmit * 1.05;
+    float pool = radialGlow(vUv, vec2(0.7244, 0.2763), 78.0, 2.0);
+    col += alb * vec3(1.26, 0.78, 0.30) * (pool * lanFlk * uWinStr * 0.92);
+  }
   // Stage D Event warm lantern / goblin campfire pool at dusk & night
   if (uEvLightPos.w > 0.5 && uWinStr > 0.01) {
     float evFlk = mix(0.96 + 0.04 * sin(uTime * 5.2), 0.88 + 0.12 * sin(uTime * 11.2) * cos(uTime * 7.1), uEvLightCol.a);
@@ -518,6 +543,22 @@ const ZCFG = {
         gust: [0.35,0.45,0.87,0.99,1.00,0.71,0.79,0.67,0.66,0.78,0.97,0.51,0.63,0.58,0.43,0.42],
         title: "东SE · 阳光麦垛与矮石墙（EM-V2-02 · 浆果灌丛 + 东扩土路口）", ratio: "95% A / 5% Omni", size: "146 KB（iOS 8s 单路 HEVC）",
         vid: "./route_ac/e2_se_web.mp4?v=36", sta: "./route_ac/e2_se_static_34.jpg?v=36", ctrl: "./route_ac/e2_se_ctrl_dome_34.png?v=36", mask: "./route_ac/e2_se_motion_mask_34.png?v=36", tip: "./route_ac/e2_se_tip_34.png?v=36", gain: [1.0, 1.0, 1.0] },
+  s1_nw: { id: 8, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, windDir: -1.0, tint: [1.0, 1.0, 1.0], sat: 1.00,
+        gust: [0.35,0.42,0.65,0.86,1.00,0.95,0.84,0.55,0.60,0.54,0.42,0.43,0.42,0.37,0.38,0.37],
+        title: "南NW · 垂柳芦苇木栈渡口（EM-V2-03 三层合流 · 垂柳 + 碧潭水波）", ratio: "54% A / 21% Omni / 25% Veo", size: "561 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/s1_nw_web.mp4?v=37", sta: "./route_ac/s1_nw_static_34.jpg?v=37", ctrl: "./route_ac/s1_nw_ctrl_dome_34.png?v=37", mask: "./route_ac/s1_nw_motion_mask_34.png?v=37", tip: "./route_ac/s1_nw_tip_34.png?v=37", gain: [1.0, 1.0, 1.0] },
+  s1_ne: { id: 9, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, windDir: -1.0, tint: [1.0, 1.0, 1.0], sat: 1.00,
+        gust: [0.35,0.36,0.58,0.90,0.94,0.74,1.00,0.90,0.67,0.88,0.66,0.81,0.76,0.53,0.58,0.42],
+        title: "南NE · 溪南石砌果园仓（EM-V2-03 · 五株苹果树 + 双暖窗）", ratio: "76% A / 24% Omni", size: "281 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/s1_ne_web.mp4?v=37", sta: "./route_ac/s1_ne_static_34.jpg?v=37", ctrl: "./route_ac/s1_ne_ctrl_dome_34.png?v=37", mask: "./route_ac/s1_ne_motion_mask_34.png?v=37", tip: "./route_ac/s1_ne_tip_34.png?v=37", gain: [1.0, 1.0, 1.0] },
+  s1_sw: { id: 10, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, windDir: -1.0, tint: [1.0, 1.0, 1.0], sat: 1.00,
+        gust: [0.38,0.43,0.86,1.00,0.78,0.38,0.69,0.61,0.35,0.53,0.35,0.51,0.44,0.44,0.67,0.43],
+        title: "南SW · 苇塘踏脚石滩（EM-V2-03 三层合流 · 踏脚石全段不断流）", ratio: "62% A / 10% Omni / 28% Veo", size: "496 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/s1_sw_web.mp4?v=37", sta: "./route_ac/s1_sw_static_34.jpg?v=37", ctrl: "./route_ac/s1_sw_ctrl_dome_34.png?v=37", mask: "./route_ac/s1_sw_motion_mask_34.png?v=37", tip: "./route_ac/s1_sw_tip_34.png?v=37", gain: [1.0, 1.0, 1.0] },
+  s1_se: { id: 11, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, windDir: -1.0, tint: [1.0, 1.0, 1.0], sat: 1.00,
+        gust: [0.35,0.39,0.78,0.84,0.57,0.94,1.00,0.70,0.57,0.72,0.43,0.75,0.84,0.66,0.37,0.45],
+        title: "南SE · 南境旅人凉亭与岔路碑（EM-V2-03 · 檐下暖灯 + 东南双出口）", ratio: "96% A / 4% Omni", size: "137 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/s1_se_web.mp4?v=37", sta: "./route_ac/s1_se_static_34.jpg?v=37", ctrl: "./route_ac/s1_se_ctrl_dome_34.png?v=37", mask: "./route_ac/s1_se_motion_mask_34.png?v=37", tip: "./route_ac/s1_se_tip_34.png?v=37", gain: [1.0, 1.0, 1.0] },
 };
 const EV_CFG = {
   nw: [
@@ -560,6 +601,26 @@ const EV_CFG = {
     { id: "e2_se_e1", title: "🧺 丰收粮袋车", rect: [0.57222,0.67222,0.25556,0.15556], light: [0.7761,0.7405,64.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_e2_se_e1_alb.png?v=36", ctrl: "./route_ac/events/sr_v2_ev_e2_se_e1_ctrl.png?v=36" },
     { id: "e2_se_e2", title: "🫐 浆果采摘桌", rect: [0.59259,0.68611,0.21667,0.13472], light: [0.7524,0.7273,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_e2_se_e2_alb.png?v=36", ctrl: "./route_ac/events/sr_v2_ev_e2_se_e2_ctrl.png?v=36" },
   ],
+  s1_nw: [
+    null,
+    { id: "s1_nw_e1", title: "🎣 渔夫晒网架", rect: [0.58519,0.22778,0.20556,0.16528], light: [0.7637,0.3110,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_s1_nw_e1_alb.png?v=37", ctrl: "./route_ac/events/sr_v2_ev_s1_nw_e1_ctrl.png?v=37" },
+    { id: "s1_nw_e2", title: "🪚 修船木工凳", rect: [0.59630,0.24444,0.20556,0.14583], light: [0.7129,0.2817,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_s1_nw_e2_alb.png?v=37", ctrl: "./route_ac/events/sr_v2_ev_s1_nw_e2_ctrl.png?v=37" },
+  ],
+  s1_ne: [
+    null,
+    { id: "s1_ne_e1", title: "🍎 果农苹果车", rect: [0.26667,0.66667,0.26481,0.15278], light: [0.4815,0.7299,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_s1_ne_e1_alb.png?v=37", ctrl: "./route_ac/events/sr_v2_ev_s1_ne_e1_ctrl.png?v=37" },
+    { id: "s1_ne_e2", title: "🛢️ 果酒压榨坊", rect: [0.30556,0.66528,0.19630,0.15556], light: [0.4509,0.7065,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_s1_ne_e2_alb.png?v=37", ctrl: "./route_ac/events/sr_v2_ev_s1_ne_e2_ctrl.png?v=37" },
+  ],
+  s1_sw: [
+    null,
+    { id: "s1_sw_e1", title: "🔥 旅人野炊灶", rect: [0.66296,0.22639,0.19815,0.15278], light: [0.7388,0.3241,96.0], col: [1.46,0.72,0.24,1.0], alb: "./route_ac/events/sr_v2_ev_s1_sw_e1_alb.png?v=37", ctrl: "./route_ac/events/sr_v2_ev_s1_sw_e1_ctrl.png?v=37" },
+    { id: "s1_sw_e2", title: "🌿 采苇药草架", rect: [0.66296,0.21667,0.20000,0.16528], light: [0.8359,0.2985,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_s1_sw_e2_alb.png?v=37", ctrl: "./route_ac/events/sr_v2_ev_s1_sw_e2_ctrl.png?v=37" },
+  ],
+  s1_se: [
+    null,
+    { id: "s1_se_e1", title: "🧳 南行商旅车", rect: [0.09259,0.60000,0.25370,0.15556], light: [0.2985,0.6692,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_s1_se_e1_alb.png?v=37", ctrl: "./route_ac/events/sr_v2_ev_s1_se_e1_ctrl.png?v=37" },
+    { id: "s1_se_e2", title: "🍵 路畔茶水摊", rect: [0.13333,0.61389,0.17593,0.14028], light: [0.2566,0.6591,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_s1_se_e2_alb.png?v=37", ctrl: "./route_ac/events/sr_v2_ev_s1_se_e2_ctrl.png?v=37" },
+  ],
 };
 let curZ = "nw", hour = 15.0, playHr = false, mode = 0, evSlot = 1;
 const bank = {};
@@ -581,7 +642,7 @@ function loadImgTex(src, cb) {
   img.onload = () => { const t = mkTex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); cb(t); };
   img.src = src;
 }
-for (const z of ["sw", "se", "nw", "ne", "e2_nw", "e2_ne", "e2_sw", "e2_se"]) {
+for (const z of ["sw", "se", "nw", "ne", "e2_nw", "e2_ne", "e2_sw", "e2_se", "s1_nw", "s1_ne", "s1_sw", "s1_se"]) {
   bank[z] = {};
   loadImgTex(ZCFG[z].sta,  t => bank[z].sta  = t);
   loadImgTex(ZCFG[z].ctrl, t => bank[z].ctrl = t);
@@ -697,7 +758,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 updateHrUI();
-setZ("e2_nw");
+setZ("s1_nw");
 requestAnimationFrame(loop);
 </script>
 </body>
