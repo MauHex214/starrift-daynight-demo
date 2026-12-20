@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合架构 v33 · 翡翠溪谷全四区（零飘叶纯净树摆 + 60fps 花草微风 + Stage D 八大动态事件）</title>
+<title>A+C 混合架构 v34 · 翡翠溪谷全四区（全四区零落叶原帧树摆 + 双瀑溪流 + Stage D 八大事件）</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -36,7 +36,7 @@
   </div>
   <div class="panel">
     <div>
-      <span class="badge">翡翠溪谷 EM-V2-01 全四区 · v33 纯净微风（无飘叶干扰）</span>
+      <span class="badge">翡翠溪谷 EM-V2-01 全四区 · v34 全四区零飘叶纯净微风</span>
       <h2 style="margin-top:6px;" id="zTitle">NW · 深栗瓦顶磨坊双瀑（全 3:4 · Gate 7 PASS · 365 KB）</h2>
       <div class="sub">四区统一 <b>全 3:4（540×720）</b> 并接入 <b>8 个可移动临时事件位（4 区 × 2 事件，全部 16 张微补丁合计仅 469 KB）</b>；事件在昼夜着色器前融合，白天投射 24h 实时移动影，夜晚自动点亮随身提灯与篝火暖光。</div>
       <div class="status" id="vidStatus" style="margin-top:4px;">视频加载中...</div>
@@ -466,9 +466,9 @@ function evalLight(hRaw) {
 
 const ZCFG = {
   nw: { id: 0, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, windDir:  1.0, tint: [1.0, 1.0, 1.0], sat: 1.00,
-        gust: [0.28,0.64,0.94,0.70,0.73,0.95,0.79,0.81,0.85,0.98,1.00,0.66,0.78,0.66,0.91,0.71],
-        title: "NW · 深栗瓦顶磨坊双瀑（全 3:4 · 统一轻风 · 388 KB）", ratio: "23% A / 66% Omni / 11% Veo", size: "388 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/nw_3layer_34_web.mp4?v=31", sta: "./route_ac/nw_static_34.jpg?v=23", ctrl: "./route_ac/nw_ctrl_dome_34.png?v=23", mask: "./route_ac/nw_motion_mask_34.png?v=31", tip: "./route_ac/nw_tip_34.png?v=23", gain: [1.0, 1.0, 1.0] },
+        gust: [0.67,0.81,0.98,1.00,0.85,0.76,0.89,0.91,0.82,0.80,0.82,0.81,0.90,0.89,0.74,0.67],
+        title: "NW · 深栗瓦顶磨坊双瀑（全 3:4 · 无落叶原帧树摆 · 364 KB）", ratio: "23% A / 66% Omni / 11% Veo", size: "364 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/nw_3layer_34_web.mp4?v=34", sta: "./route_ac/nw_static_34.jpg?v=23", ctrl: "./route_ac/nw_ctrl_dome_34.png?v=23", mask: "./route_ac/nw_motion_mask_34.png?v=34", tip: "./route_ac/nw_tip_34.png?v=23", gain: [1.0, 1.0, 1.0] },
   ne: { id: 1, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, windDir:  1.0, tint: [1.0, 1.0, 1.0], sat: 1.00,
         gust: [0.54,0.55,0.67,0.98,1.00,0.70,0.93,0.94,0.79,0.84,0.99,0.85,0.73,0.66,0.70,0.60],
         title: "NE · 方尖碑林（v3.1 全 3:4 · 无落叶原帧纯净树摆）", ratio: "72% A / 28% Omni", size: "431 KB（iOS 8s 单路 HEVC）",
