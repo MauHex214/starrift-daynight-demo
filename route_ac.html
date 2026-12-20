@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合架构 v29 · 翡翠溪谷全四区（Stage D 八大可移动动态事件位 · 墨线紧抠与软半影昼夜融合）</title>
+<title>A+C 混合架构 v30 · 翡翠溪谷全四区（视频去残叶 + 端到端轻柔风叶 + Stage D 八大动态事件）</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -33,10 +33,11 @@
 <div class="wrap">
   <div class="stage" id="stageBox">
     <canvas id="glc" width="540" height="720"></canvas>
+    <canvas id="leafc" width="540" height="720" style="position:absolute;inset:0;pointer-events:none;"></canvas>
   </div>
   <div class="panel">
     <div>
-      <span class="badge">翡翠溪谷 EM-V2-01 全四区 · v26 八大可移动动态事件位</span>
+      <span class="badge">翡翠溪谷 EM-V2-01 全四区 · v30 零截断飘叶 + 八大事件</span>
       <h2 style="margin-top:6px;" id="zTitle">NW · 深栗瓦顶磨坊双瀑（全 3:4 · Gate 7 PASS · 365 KB）</h2>
       <div class="sub">四区统一 <b>全 3:4（540×720）</b> 并接入 <b>8 个可移动临时事件位（4 区 × 2 事件，全部 16 张微补丁合计仅 469 KB）</b>；事件在昼夜着色器前融合，白天投射 24h 实时移动影，夜晚自动点亮随身提灯与篝火暖光。</div>
       <div class="status" id="vidStatus" style="margin-top:4px;">视频加载中...</div>
@@ -95,6 +96,8 @@
 <script>
 const stageBox = document.getElementById("stageBox");
 const canvas = document.getElementById("glc");
+const leafCanvas = document.getElementById("leafc");
+const leafCtx = leafCanvas.getContext("2d");
 const gl = canvas.getContext("webgl", { alpha: false, antialias: true, preserveDrawingBuffer: true });
 const vid = document.getElementById("vid");
 
@@ -466,19 +469,19 @@ const ZCFG = {
   nw: { id: 0, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [1.0, 1.0, 1.0], sat: 1.00,
         gust: [0.28,0.64,0.94,0.70,0.73,0.95,0.79,0.81,0.85,0.98,1.00,0.66,0.78,0.66,0.91,0.71],
         title: "NW · 深栗瓦顶磨坊双瀑（全 3:4 · 统一轻风 · 365 KB）", ratio: "23% A / 66% Omni / 11% Veo", size: "365 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/nw_3layer_34_web.mp4?v=23", sta: "./route_ac/nw_static_34.jpg?v=23", ctrl: "./route_ac/nw_ctrl_dome_34.png?v=23", mask: "./route_ac/nw_motion_mask_34.png?v=23", tip: "./route_ac/nw_tip_34.png?v=23", gain: [1.0, 1.0, 1.0] },
+        vid: "./route_ac/nw_3layer_34_web.mp4?v=30", sta: "./route_ac/nw_static_34.jpg?v=23", ctrl: "./route_ac/nw_ctrl_dome_34.png?v=23", mask: "./route_ac/nw_motion_mask_34.png?v=30", tip: "./route_ac/nw_tip_34.png?v=23", gain: [1.0, 1.0, 1.0] },
   ne: { id: 1, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [1.0, 1.0, 1.0], sat: 1.00,
         gust: [0.18,0.30,0.68,1.00,0.86,0.85,0.80,0.72,0.82,0.71,0.67,0.73,0.72,0.71,0.45,0.38],
-        title: "NE · 方尖碑林（v3.0 全 3:4 · 2-3px 微花 · 398 KB）", ratio: "72% A / 28% Omni", size: "398 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/ne_v3_34_web.mp4?v=25", sta: "./route_ac/ne_v3_static_34.jpg?v=25", ctrl: "./route_ac/ne_v3_ctrl_dome_34.png?v=25", mask: "./route_ac/ne_v3_motion_mask_34.png?v=25", tip: "./route_ac/ne_v3_tip_34.png?v=25", gain: [1.0, 1.0, 1.0] },
+        title: "NE · 方尖碑林（v3.0 全 3:4 · 2-3px 微花 · 零残叶）", ratio: "72% A / 28% Omni", size: "531 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/ne_v3_34_web.mp4?v=30", sta: "./route_ac/ne_v3_static_34.jpg?v=25", ctrl: "./route_ac/ne_v3_ctrl_dome_34.png?v=25", mask: "./route_ac/ne_v3_motion_mask_34.png?v=30", tip: "./route_ac/ne_v3_tip_34.png?v=25", gain: [1.0, 1.0, 1.0] },
   sw: { id: 2, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [1.0, 1.0, 1.0], sat: 1.00,
         gust: [0.22,0.48,0.76,0.46,0.80,1.00,0.49,0.97,0.85,0.46,0.61,0.61,0.69,0.47,0.87,0.48],
-        title: "SW · 石桥溪流（全 3:4 · 统一轻风 · 501 KB）", ratio: "74% A / 8% Omni / 18% Veo", size: "501 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/sw_3layer_web.mp4?v=23", sta: "./route_ac/sw_static_34.jpg?v=23", ctrl: "./route_ac/sw_ctrl_dome_34.png?v=23", mask: "./route_ac/sw_motion_mask.png?v=23", tip: "./route_ac/sw_tip_34.png?v=23", gain: [1.0, 1.0, 1.0] },
+        title: "SW · 石桥溪流（全 3:4 · 统一轻风 · 零残叶）", ratio: "74% A / 8% Omni / 18% Veo", size: "616 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/sw_3layer_web.mp4?v=30", sta: "./route_ac/sw_static_34.jpg?v=23", ctrl: "./route_ac/sw_ctrl_dome_34.png?v=23", mask: "./route_ac/sw_motion_mask.png?v=30", tip: "./route_ac/sw_tip_34.png?v=23", gain: [1.0, 1.0, 1.0] },
   se: { id: 3, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [1.0, 1.0, 1.0], sat: 1.00,
         gust: [0.18,0.30,0.62,0.89,1.00,0.89,0.70,0.47,0.58,0.43,0.63,0.87,0.96,0.67,0.45,0.48],
-        title: "SE · 古井岔路（全 3:4 · 统一轻风 · 419 KB）", ratio: "33% A / 67% Omni", size: "419 KB（iOS 8s 单路 HEVC）",
-        vid: "./route_ac/se_2layer_web.mp4?v=23", sta: "./route_ac/se_static_34.jpg?v=23", ctrl: "./route_ac/se_ctrl_dome_34.png?v=23", mask: "./route_ac/se_motion_mask.png?v=23", tip: "./route_ac/se_tip_34.png?v=23", gain: [1.0, 1.0, 1.0] },
+        title: "SE · 古井岔路（全 3:4 · 统一轻风 · 零残叶）", ratio: "33% A / 67% Omni", size: "310 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/se_2layer_web.mp4?v=30", sta: "./route_ac/se_static_34.jpg?v=23", ctrl: "./route_ac/se_ctrl_dome_34.png?v=23", mask: "./route_ac/se_motion_mask.png?v=30", tip: "./route_ac/se_tip_34.png?v=23", gain: [1.0, 1.0, 1.0] },
 };
 const EV_CFG = {
   nw: [
@@ -633,6 +636,39 @@ function loop(now) {
     gl.uniform1i(uL("uZoneId"), cfg.id);
     gl.uniform1i(uL("uPrecomp"), cfg.precomp);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    // Ultra-sparse edge-to-edge real-time watercolor drifting leaves (left edge -> right edge, never mid-screen pop!)
+    leafCtx.clearRect(0, 0, cfg.w, cfg.h);
+    if (mode === 0) {
+      const tSec = now / 1000;
+      const lr = Math.min(1, p.skyAmb[0] + p.sunDirect[0] * 0.65);
+      const lg = Math.min(1, p.skyAmb[1] + p.sunDirect[1] * 0.65);
+      const lb = Math.min(1, p.skyAmb[2] + p.sunDirect[2] * 0.65);
+      const specs = [
+        { period: 14.5, phase: 0.12, y0: 0.16, slope: 0.22, amp: 14, freq: 1.25, sz: 5.2, rgb: [152, 176, 86] },
+        { period: 17.8, phase: 0.48, y0: 0.34, slope: 0.18, amp: 11, freq: 1.05, sz: 4.5, rgb: [186, 172, 82] },
+        { period: 16.0, phase: 0.79, y0: 0.08, slope: 0.26, amp: 13, freq: 1.38, sz: 4.8, rgb: [134, 166, 78] },
+      ];
+      for (const s of specs) {
+        const u = ((tSec / s.period) + s.phase) % 1.0;
+        const x = -22 + u * (cfg.w + 44);
+        const y = (s.y0 + u * s.slope) * cfg.h + Math.sin(tSec * s.freq + s.phase * 19.0) * s.amp;
+        const rot = 0.35 + Math.sin(tSec * 1.9 + s.phase * 11.0) * 0.55;
+        const flip = 0.45 + 0.55 * Math.abs(Math.cos(tSec * 2.3 + s.phase * 7.0));
+        const cr = Math.round(s.rgb[0] * lr), cg = Math.round(s.rgb[1] * lg), cb = Math.round(s.rgb[2] * lb);
+        leafCtx.save();
+        leafCtx.translate(x, y);
+        leafCtx.rotate(rot);
+        leafCtx.scale(1.0, flip);
+        leafCtx.fillStyle = `rgba(${cr},${cg},${cb},0.54)`;
+        leafCtx.beginPath();
+        leafCtx.moveTo(-s.sz, 0);
+        leafCtx.quadraticCurveTo(0, -s.sz * 0.62, s.sz, 0);
+        leafCtx.quadraticCurveTo(0, s.sz * 0.62, -s.sz, 0);
+        leafCtx.fill();
+        leafCtx.restore();
+      }
+    }
   }
   requestAnimationFrame(loop);
 }
