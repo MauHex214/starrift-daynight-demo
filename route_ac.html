@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合架构 v32 · 翡翠溪谷全四区（四区统一真实风向 · 阵风耦合端到端飘叶）</title>
+<title>A+C 混合架构 v33 · 翡翠溪谷全四区（零飘叶纯净树摆 + 60fps 花草微风 + Stage D 八大动态事件）</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -33,11 +33,10 @@
 <div class="wrap">
   <div class="stage" id="stageBox">
     <canvas id="glc" width="540" height="720"></canvas>
-    <canvas id="leafc" width="540" height="720" style="position:absolute;inset:0;pointer-events:none;"></canvas>
   </div>
   <div class="panel">
     <div>
-      <span class="badge">翡翠溪谷 EM-V2-01 全四区 · v32 四区统一风向与阵风飘叶</span>
+      <span class="badge">翡翠溪谷 EM-V2-01 全四区 · v33 纯净微风（无飘叶干扰）</span>
       <h2 style="margin-top:6px;" id="zTitle">NW · 深栗瓦顶磨坊双瀑（全 3:4 · Gate 7 PASS · 365 KB）</h2>
       <div class="sub">四区统一 <b>全 3:4（540×720）</b> 并接入 <b>8 个可移动临时事件位（4 区 × 2 事件，全部 16 张微补丁合计仅 469 KB）</b>；事件在昼夜着色器前融合，白天投射 24h 实时移动影，夜晚自动点亮随身提灯与篝火暖光。</div>
       <div class="status" id="vidStatus" style="margin-top:4px;">视频加载中...</div>
@@ -96,8 +95,6 @@
 <script>
 const stageBox = document.getElementById("stageBox");
 const canvas = document.getElementById("glc");
-const leafCanvas = document.getElementById("leafc");
-const leafCtx = leafCanvas.getContext("2d");
 const gl = canvas.getContext("webgl", { alpha: false, antialias: true, preserveDrawingBuffer: true });
 const vid = document.getElementById("vid");
 
@@ -581,25 +578,6 @@ function togglePlayHr() { playHr = !playHr; updateHrUI(); }
 function setM(m) { mode = m; document.querySelectorAll(".mbtn").forEach(b => b.classList.toggle("active", parseInt(b.dataset.m) === m)); }
 
 let lastT = performance.now(), curGust = 0.5;
-const leafParticles = [
-  { x: 90,  y: 120, sz: 7.2, spd: 1.00, ph: 0.4, freq: 1.55, rgb: [224, 206, 98], fromTop: false },
-  { x: 260, y: 270, sz: 6.4, spd: 0.86, ph: 2.3, freq: 1.30, rgb: [236, 178, 86], fromTop: true  },
-  { x: 410, y: 80,  sz: 6.8, spd: 1.12, ph: 4.1, freq: 1.68, rgb: [198, 214, 96], fromTop: true  },
-  { x: 170, y: 420, sz: 6.0, spd: 0.92, ph: 5.5, freq: 1.42, rgb: [228, 196, 92], fromTop: false },
-];
-function respawnLeaf(lp, w, h, windDir, idx) {
-  lp.fromTop = !lp.fromTop;
-  if (lp.fromTop) {
-    // Enter strictly above top edge on the windward 65% span so leaf glides diagonally down across screen
-    lp.x = windDir > 0 ? (0.04 + ((idx * 0.23 + Math.random() * 0.18) % 0.56)) * w
-                       : (0.40 + ((idx * 0.23 + Math.random() * 0.18) % 0.56)) * w;
-    lp.y = -18 - Math.random() * 14;
-  } else {
-    // Enter strictly outside windward side edge (upper half) and glide diagonally across & down
-    lp.x = windDir > 0 ? (-18 - Math.random() * 12) : (w + 18 + Math.random() * 12);
-    lp.y = (0.04 + ((idx * 0.19 + Math.random() * 0.16) % 0.46)) * h;
-  }
-}
 function sampleZoneGust(arr, vt) {
   const n = arr.length;
   const pos = (((vt % 8.0) + 8.0) % 8.0) / 8.0 * n;
@@ -658,59 +636,6 @@ function loop(now) {
     gl.uniform1i(uL("uZoneId"), cfg.id);
     gl.uniform1i(uL("uPrecomp"), cfg.precomp);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
-
-    // Real-time gust-coupled watercolor wind leaves aligned strictly to each zone's measured optical-flow windDir!
-    // Gentle Beaufort 2-3 ~38°-48° gravity-driven flutter; always enters & exits strictly outside viewport edges.
-    if (leafCanvas.width !== cfg.w || leafCanvas.height !== cfg.h) {
-      leafCanvas.width = cfg.w; leafCanvas.height = cfg.h;
-    }
-    leafCtx.clearRect(0, 0, cfg.w, cfg.h);
-    if (mode === 0) {
-      const tSec = now / 1000;
-      const wDir = cfg.windDir;
-      const lr = Math.min(1.05, p.skyAmb[0] + p.sunDirect[0] * 0.85);
-      const lg = Math.min(1.05, p.skyAmb[1] + p.sunDirect[1] * 0.85);
-      const lb = Math.min(1.05, p.skyAmb[2] + p.sunDirect[2] * 0.85);
-      const ir = Math.round(56 * lr), ig = Math.round(42 * lg), ib = Math.round(24 * lb);
-      for (let i = 0; i < leafParticles.length; i++) {
-        const lp = leafParticles[i];
-        const osc = Math.sin(tSec * lp.freq + lp.ph);
-        const vx = wDir * (13.0 + 25.0 * curGust) * lp.spd + osc * 9.0;
-        const vy = (17.0 + 9.0 * (1.0 - curGust * 0.45)) * lp.spd + Math.cos(tSec * lp.freq * 0.9 + lp.ph) * 6.5;
-        lp.x += vx * dt;
-        lp.y += vy * dt;
-        if (lp.x > cfg.w + 26 || lp.x < -26 || lp.y > cfg.h + 26) {
-          respawnLeaf(lp, cfg.w, cfg.h, wDir, i);
-        }
-        const velAng = Math.atan2(vy, vx);
-        const rot = velAng + osc * 0.36;
-        const flip = 0.44 + 0.56 * Math.abs(Math.cos(tSec * 2.1 + lp.ph * 1.7));
-        const cr = Math.min(255, Math.round(lp.rgb[0] * lr));
-        const cg = Math.min(255, Math.round(lp.rgb[1] * lg));
-        const cb = Math.min(255, Math.round(lp.rgb[2] * lb));
-        leafCtx.save();
-        leafCtx.translate(lp.x, lp.y);
-        leafCtx.rotate(rot);
-        leafCtx.scale(1.0, flip);
-        leafCtx.beginPath();
-        leafCtx.moveTo(-lp.sz, 0);
-        leafCtx.quadraticCurveTo(0, -lp.sz * 0.58, lp.sz, 0);
-        leafCtx.quadraticCurveTo(0, lp.sz * 0.58, -lp.sz, 0);
-        leafCtx.closePath();
-        leafCtx.fillStyle = `rgba(${cr},${cg},${cb},0.84)`;
-        leafCtx.fill();
-        leafCtx.lineWidth = 1.0;
-        leafCtx.strokeStyle = `rgba(${ir},${ig},${ib},0.76)`;
-        leafCtx.stroke();
-        leafCtx.beginPath();
-        leafCtx.moveTo(-lp.sz * 0.72, 0);
-        leafCtx.lineTo(lp.sz * 0.65, 0);
-        leafCtx.lineWidth = 0.75;
-        leafCtx.strokeStyle = `rgba(${ir},${ig},${ib},0.46)`;
-        leafCtx.stroke();
-        leafCtx.restore();
-      }
-    }
   }
   requestAnimationFrame(loop);
 }
