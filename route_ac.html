@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合架构 v40 · 翡翠溪谷 4×4 十六区方正大世界（EM-V2-01/02/03/04 · 32 组可移动动态事件）</title>
+<title>A+C 混合架构 v41 · 翡翠溪谷 4×4 十六区方正大世界（EM-V2-01/02/03/04 · 日间贴地融合 + 32 组事件）</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -36,7 +36,7 @@
   </div>
   <div class="panel">
     <div>
-      <span class="badge">翡翠溪谷 4×4 十六区方正大世界 · v40（EM-V2-01/02/03/04 墨线/比例统一校准 · 32 组动态事件）</span>
+      <span class="badge">翡翠溪谷 4×4 十六区方正大世界 · v41（EM-V2-01/02/03/04 日间贴地草影与受光融合）</span>
       <h2 style="margin-top:6px;" id="zTitle">东南NW · 果园东坡蜂箱林地（EM-V2-04 · 298 KB）</h2>
       <div class="sub">四大块拼齐 <b>4×4 共 16 个全 3:4（540×720）分区</b> 并接入 <b>32 个可移动临时事件位（16 区 × 2 事件）</b>；收官块 EM-V2-04 含蜂箱果园、破损古圆石塔、原木花棚檐灯与望谷石灯露台，四区 HEVC 合计仅 <b>0.96 MB</b>（全 16 区合计 <b>5.06 MB</b>）。</div>
       <div class="status" id="vidStatus" style="margin-top:4px;">视频加载中...</div>
@@ -248,7 +248,11 @@ void main() {
   vec3 compAlb = (uPrecomp == 1) ? vidRaw : mix(staAlb, vidRaw, motM);
   vec3 alb = ((uMode == 1) ? staAlb : ((uMode == 3) ? vidRaw : compAlb)) * uZoneTint;
   if (evAlb.a > 0.005 && uMode != 3) {
-    alb = mix(alb, evAlb.rgb * uZoneTint, evAlb.a);
+    vec2 euvT = (vUv - uEvRect.xy) / uEvRect.zw;
+    float footBounce = smoothstep(0.78, 0.96, euvT.y);
+    float dayTie = (1.0 - uNightAmt) * (0.06 + 0.12 * footBounce);
+    vec3 evTied = mix(evAlb.rgb, mix(evAlb.rgb, alb, 0.52), dayTie);
+    alb = mix(alb, evTied * uZoneTint, evAlb.a);
   }
   float albLuma = dot(alb, vec3(0.299, 0.587, 0.114));
   alb = clamp(mix(vec3(albLuma), alb, uSatBoost), 0.0, 1.0);
@@ -367,7 +371,37 @@ void main() {
   float shadowVis = 1.0 - clamp(shadow * uShStr, 0.0, 1.0);
   float rawSurfShade = clamp(1.0 + clamp(hAbove / 0.10, 0.0, 1.0) * uDirWeight * ((clamp(dot(N, uLightDir), 0.0, 1.0) - 0.50) * 0.62), 0.58, 1.22);
   float surfShade = mix(rawSurfShade, 1.0, noAO);
-  vec3 col = alb * (uSkyAmb + uSunDirect * surfShade * shadowVis) * contactAO;
+  // v41 Daytime Stage D Ground-Contact Grass AO + Directional Volume Gradient (eliminates 10:00-16:30 floating cutout look!)
+  float evGroundAO = 1.0;
+  float evDirShade = 1.0;
+  if (uEvLightPos.w > 0.5 && uMode != 3) {
+    vec2 euv = (vUv - uEvRect.xy) / uEvRect.zw;
+    if (euv.x > -0.18 && euv.x < 1.18 && euv.y > -0.05 && euv.y < 1.24) {
+      if (evAlb.a < 0.98) {
+        vec2 px = 1.0 / uTexSize;
+        float uOcc = 0.0;
+        uOcc += sampleEvG(vUv + vec2( 0.0, -3.0) * px) * 0.20;
+        uOcc += sampleEvG(vUv + vec2(-4.0, -4.0) * px) * 0.13;
+        uOcc += sampleEvG(vUv + vec2( 4.0, -4.0) * px) * 0.13;
+        uOcc += sampleEvG(vUv + vec2( 0.0, -7.5) * px) * 0.14;
+        uOcc += sampleEvG(vUv + vec2(-7.5, -7.0) * px) * 0.09;
+        uOcc += sampleEvG(vUv + vec2( 7.5, -7.0) * px) * 0.09;
+        uOcc += sampleEvG(vUv + vec2(-5.5, -1.0) * px) * 0.06;
+        uOcc += sampleEvG(vUv + vec2( 5.5, -1.0) * px) * 0.06;
+        uOcc += sampleEvG(vUv + vec2( 0.0,-12.0) * px) * 0.05;
+        uOcc += sampleEvG(vUv + vec2( 0.0,  1.5) * px) * 0.05;
+        float lowerBias = smoothstep(0.18, 0.52, euv.y);
+        float dayStr = 0.34 * (1.0 - uNightAmt * 0.65);
+        evGroundAO = 1.0 - clamp(uOcc * 1.42, 0.0, 1.0) * lowerBias * (1.0 - evAlb.a) * dayStr;
+      }
+      if (evAlb.a > 0.01) {
+        vec2 evCenter = clamp(euv, 0.0, 1.0) * 2.0 - 1.0;
+        float evDot = clamp(dot(evCenter, uLightDir.xy), -1.0, 1.0);
+        evDirShade = 1.0 + evDot * uDirWeight * 0.16 * evAlb.a;
+      }
+    }
+  }
+  vec3 col = alb * (uSkyAmb + uSunDirect * surfShade * evDirShade * shadowVis) * contactAO * evGroundAO;
 
   // NW Campfire 3-ray area-light soft penumbra at night (eliminates razor-sharp point-light shadow knife edges)
   if (uZoneId == 0 && uFireStr > 0.01) {
