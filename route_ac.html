@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合架构 v31 · 翡翠溪谷全四区（无模糊原帧树摆 + 无残叶 NE + 端到端手绘水彩风叶）</title>
+<title>A+C 混合架构 v32 · 翡翠溪谷全四区（四区统一真实风向 · 阵风耦合端到端飘叶）</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -37,7 +37,7 @@
   </div>
   <div class="panel">
     <div>
-      <span class="badge">翡翠溪谷 EM-V2-01 全四区 · v31 清晰无模糊树摆 + 端到端水彩风叶</span>
+      <span class="badge">翡翠溪谷 EM-V2-01 全四区 · v32 四区统一风向与阵风飘叶</span>
       <h2 style="margin-top:6px;" id="zTitle">NW · 深栗瓦顶磨坊双瀑（全 3:4 · Gate 7 PASS · 365 KB）</h2>
       <div class="sub">四区统一 <b>全 3:4（540×720）</b> 并接入 <b>8 个可移动临时事件位（4 区 × 2 事件，全部 16 张微补丁合计仅 469 KB）</b>；事件在昼夜着色器前融合，白天投射 24h 实时移动影，夜晚自动点亮随身提灯与篝火暖光。</div>
       <div class="status" id="vidStatus" style="margin-top:4px;">视频加载中...</div>
@@ -136,6 +136,7 @@ uniform float uWinStr;
 uniform float uNightAmt;
 uniform float uTime;
 uniform float uGust;
+uniform float uWindDir;
 uniform int uMode;
 uniform int uZoneId;
 uniform int uPrecomp;
@@ -198,15 +199,16 @@ void main() {
   float bushW = tipData.b * evSupp;
   vec2 flowerUv = vUv;
   if ((tipW > 0.02 || bushW > 0.02) && uMode != 2) {
-    float spatialWave = 0.78 + 0.22 * sin(uTime * 0.95 - (vUv.x * 3.2 + vUv.y * 2.0));
+    float wDir = uWindDir;
+    float spatialWave = 0.78 + 0.22 * sin(uTime * 0.95 - (vUv.x * 3.2 * wDir + vUv.y * 2.0));
     float env = mix(0.38, 1.0, uGust) * spatialWave;
-    float ph = tipData.g * 6.2831 + vUv.x * 16.0 + vUv.y * 12.0;
+    float ph = tipData.g * 6.2831 + vUv.x * 16.0 * wDir + vUv.y * 12.0;
     float sway = (0.35 + 0.65 * sin(uTime * 1.95 + ph)) * env * tipW;
-    float bGust = sin(uTime * 1.05 - (vUv.x * 3.0 + vUv.y * 2.0));
+    float bGust = sin(uTime * 1.05 - (vUv.x * 3.0 * wDir + vUv.y * 2.0));
     float bFlut = sin(uTime * 1.85 + vUv.x * 22.0 + vUv.y * 16.0) * 0.45 + cos(uTime * 1.42 - vUv.x * 17.0 + vUv.y * 20.0) * 0.30;
     float swayBx = (0.68 * bGust + 0.32 * bFlut) * env * bushW;
     float swayBy = (0.24 * cos(uTime * 1.30 + vUv.x * 14.0) + 0.16 * bFlut) * env * bushW;
-    vec2 offPx = vec2(sway * 1.75 + swayBx * 1.65, sway * 0.48 + swayBy * 0.48);
+    vec2 offPx = vec2((sway * 1.75 + swayBx * 1.65) * wDir, sway * 0.48 + swayBy * 0.48);
     flowerUv = clamp(vUv - offPx / uTexSize, vec2(0.001), vec2(0.999));
   }
 
@@ -466,21 +468,21 @@ function evalLight(hRaw) {
 }
 
 const ZCFG = {
-  nw: { id: 0, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [1.0, 1.0, 1.0], sat: 1.00,
+  nw: { id: 0, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, windDir:  1.0, tint: [1.0, 1.0, 1.0], sat: 1.00,
         gust: [0.28,0.64,0.94,0.70,0.73,0.95,0.79,0.81,0.85,0.98,1.00,0.66,0.78,0.66,0.91,0.71],
-        title: "NW · 深栗瓦顶磨坊双瀑（全 3:4 · 统一轻风 · 365 KB）", ratio: "23% A / 66% Omni / 11% Veo", size: "365 KB（iOS 8s 单路 HEVC）",
+        title: "NW · 深栗瓦顶磨坊双瀑（全 3:4 · 统一轻风 · 388 KB）", ratio: "23% A / 66% Omni / 11% Veo", size: "388 KB（iOS 8s 单路 HEVC）",
         vid: "./route_ac/nw_3layer_34_web.mp4?v=31", sta: "./route_ac/nw_static_34.jpg?v=23", ctrl: "./route_ac/nw_ctrl_dome_34.png?v=23", mask: "./route_ac/nw_motion_mask_34.png?v=31", tip: "./route_ac/nw_tip_34.png?v=23", gain: [1.0, 1.0, 1.0] },
-  ne: { id: 1, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [1.0, 1.0, 1.0], sat: 1.00,
+  ne: { id: 1, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, windDir:  1.0, tint: [1.0, 1.0, 1.0], sat: 1.00,
         gust: [0.54,0.55,0.67,0.98,1.00,0.70,0.93,0.94,0.79,0.84,0.99,0.85,0.73,0.66,0.70,0.60],
         title: "NE · 方尖碑林（v3.1 全 3:4 · 无落叶原帧纯净树摆）", ratio: "72% A / 28% Omni", size: "431 KB（iOS 8s 单路 HEVC）",
         vid: "./route_ac/ne_v3_34_web.mp4?v=31", sta: "./route_ac/ne_v3_static_34.jpg?v=25", ctrl: "./route_ac/ne_v3_ctrl_dome_34.png?v=25", mask: "./route_ac/ne_v3_motion_mask_34.png?v=31", tip: "./route_ac/ne_v3_tip_34.png?v=25", gain: [1.0, 1.0, 1.0] },
-  sw: { id: 2, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [1.0, 1.0, 1.0], sat: 1.00,
+  sw: { id: 2, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, windDir: -1.0, tint: [1.0, 1.0, 1.0], sat: 1.00,
         gust: [0.22,0.48,0.76,0.46,0.80,1.00,0.49,0.97,0.85,0.46,0.61,0.61,0.69,0.47,0.87,0.48],
         title: "SW · 石桥溪流（全 3:4 · 统一轻风 · 无模糊原帧）", ratio: "74% A / 8% Omni / 18% Veo", size: "560 KB（iOS 8s 单路 HEVC）",
         vid: "./route_ac/sw_3layer_web.mp4?v=31", sta: "./route_ac/sw_static_34.jpg?v=23", ctrl: "./route_ac/sw_ctrl_dome_34.png?v=23", mask: "./route_ac/sw_motion_mask.png?v=31", tip: "./route_ac/sw_tip_34.png?v=23", gain: [1.0, 1.0, 1.0] },
-  se: { id: 3, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, tint: [1.0, 1.0, 1.0], sat: 1.00,
+  se: { id: 3, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, windDir: -1.0, tint: [1.0, 1.0, 1.0], sat: 1.00,
         gust: [0.18,0.30,0.62,0.89,1.00,0.89,0.70,0.47,0.58,0.43,0.63,0.87,0.96,0.67,0.45,0.48],
-        title: "SE · 古井岔路（全 3:4 · 统一轻风 · 无模糊原帧）", ratio: "33% A / 67% Omni", size: "320 KB（iOS 8s 单路 HEVC）",
+        title: "SE · 古井岔路（全 3:4 · 统一轻风 · 无模糊原帧）", ratio: "33% A / 67% Omni", size: "300 KB（iOS 8s 单路 HEVC）",
         vid: "./route_ac/se_2layer_web.mp4?v=31", sta: "./route_ac/se_static_34.jpg?v=23", ctrl: "./route_ac/se_ctrl_dome_34.png?v=23", mask: "./route_ac/se_motion_mask.png?v=31", tip: "./route_ac/se_tip_34.png?v=23", gain: [1.0, 1.0, 1.0] },
 };
 const EV_CFG = {
@@ -579,6 +581,25 @@ function togglePlayHr() { playHr = !playHr; updateHrUI(); }
 function setM(m) { mode = m; document.querySelectorAll(".mbtn").forEach(b => b.classList.toggle("active", parseInt(b.dataset.m) === m)); }
 
 let lastT = performance.now(), curGust = 0.5;
+const leafParticles = [
+  { x: 90,  y: 120, sz: 7.2, spd: 1.00, ph: 0.4, freq: 1.55, rgb: [224, 206, 98], fromTop: false },
+  { x: 260, y: 270, sz: 6.4, spd: 0.86, ph: 2.3, freq: 1.30, rgb: [236, 178, 86], fromTop: true  },
+  { x: 410, y: 80,  sz: 6.8, spd: 1.12, ph: 4.1, freq: 1.68, rgb: [198, 214, 96], fromTop: true  },
+  { x: 170, y: 420, sz: 6.0, spd: 0.92, ph: 5.5, freq: 1.42, rgb: [228, 196, 92], fromTop: false },
+];
+function respawnLeaf(lp, w, h, windDir, idx) {
+  lp.fromTop = !lp.fromTop;
+  if (lp.fromTop) {
+    // Enter strictly above top edge on the windward 65% span so leaf glides diagonally down across screen
+    lp.x = windDir > 0 ? (0.04 + ((idx * 0.23 + Math.random() * 0.18) % 0.56)) * w
+                       : (0.40 + ((idx * 0.23 + Math.random() * 0.18) % 0.56)) * w;
+    lp.y = -18 - Math.random() * 14;
+  } else {
+    // Enter strictly outside windward side edge (upper half) and glide diagonally across & down
+    lp.x = windDir > 0 ? (-18 - Math.random() * 12) : (w + 18 + Math.random() * 12);
+    lp.y = (0.04 + ((idx * 0.19 + Math.random() * 0.16) % 0.46)) * h;
+  }
+}
 function sampleZoneGust(arr, vt) {
   const n = arr.length;
   const pos = (((vt % 8.0) + 8.0) % 8.0) / 8.0 * n;
@@ -632,56 +653,60 @@ function loop(now) {
     gl.uniform1f(uL("uNightAmt"), p.night);
     gl.uniform1f(uL("uTime"), now / 1000);
     gl.uniform1f(uL("uGust"), curGust);
+    gl.uniform1f(uL("uWindDir"), cfg.windDir);
     gl.uniform1i(uL("uMode"), mode);
     gl.uniform1i(uL("uZoneId"), cfg.id);
     gl.uniform1i(uL("uPrecomp"), cfg.precomp);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
-    // Hand-painted watercolor edge-to-edge drifting leaves (strictly left-edge -> right-edge, warm golden-lime + soft ink contour)
+    // Real-time gust-coupled watercolor wind leaves aligned strictly to each zone's measured optical-flow windDir!
+    // Gentle Beaufort 2-3 ~38°-48° gravity-driven flutter; always enters & exits strictly outside viewport edges.
     if (leafCanvas.width !== cfg.w || leafCanvas.height !== cfg.h) {
       leafCanvas.width = cfg.w; leafCanvas.height = cfg.h;
     }
     leafCtx.clearRect(0, 0, cfg.w, cfg.h);
     if (mode === 0) {
       const tSec = now / 1000;
+      const wDir = cfg.windDir;
       const lr = Math.min(1.05, p.skyAmb[0] + p.sunDirect[0] * 0.85);
       const lg = Math.min(1.05, p.skyAmb[1] + p.sunDirect[1] * 0.85);
       const lb = Math.min(1.05, p.skyAmb[2] + p.sunDirect[2] * 0.85);
-      const specs = [
-        { period: 11.5, phase: 0.08, y0: 0.14, slope: 0.24, amp: 15, freq: 1.35, sz: 7.4, rgb: [224, 206, 98] },
-        { period: 14.2, phase: 0.36, y0: 0.32, slope: 0.20, amp: 12, freq: 1.12, sz: 6.5, rgb: [236, 178, 86] },
-        { period: 12.8, phase: 0.64, y0: 0.06, slope: 0.28, amp: 14, freq: 1.45, sz: 7.0, rgb: [198, 214, 96] },
-        { period: 15.6, phase: 0.88, y0: 0.48, slope: 0.16, amp: 11, freq: 1.05, sz: 6.2, rgb: [228, 196, 92] },
-      ];
-      for (const s of specs) {
-        const u = ((tSec / s.period) + s.phase) % 1.0;
-        const x = -24 + u * (cfg.w + 48);
-        const y = (s.y0 + u * s.slope) * cfg.h + Math.sin(tSec * s.freq + s.phase * 19.0) * s.amp;
-        const rot = 0.28 + Math.sin(tSec * 2.1 + s.phase * 11.0) * 0.62;
-        const flip = 0.42 + 0.58 * Math.abs(Math.cos(tSec * 2.4 + s.phase * 7.0));
-        const cr = Math.min(255, Math.round(s.rgb[0] * lr));
-        const cg = Math.min(255, Math.round(s.rgb[1] * lg));
-        const cb = Math.min(255, Math.round(s.rgb[2] * lb));
-        const ir = Math.round(56 * lr), ig = Math.round(42 * lg), ib = Math.round(24 * lb);
+      const ir = Math.round(56 * lr), ig = Math.round(42 * lg), ib = Math.round(24 * lb);
+      for (let i = 0; i < leafParticles.length; i++) {
+        const lp = leafParticles[i];
+        const osc = Math.sin(tSec * lp.freq + lp.ph);
+        const vx = wDir * (13.0 + 25.0 * curGust) * lp.spd + osc * 9.0;
+        const vy = (17.0 + 9.0 * (1.0 - curGust * 0.45)) * lp.spd + Math.cos(tSec * lp.freq * 0.9 + lp.ph) * 6.5;
+        lp.x += vx * dt;
+        lp.y += vy * dt;
+        if (lp.x > cfg.w + 26 || lp.x < -26 || lp.y > cfg.h + 26) {
+          respawnLeaf(lp, cfg.w, cfg.h, wDir, i);
+        }
+        const velAng = Math.atan2(vy, vx);
+        const rot = velAng + osc * 0.36;
+        const flip = 0.44 + 0.56 * Math.abs(Math.cos(tSec * 2.1 + lp.ph * 1.7));
+        const cr = Math.min(255, Math.round(lp.rgb[0] * lr));
+        const cg = Math.min(255, Math.round(lp.rgb[1] * lg));
+        const cb = Math.min(255, Math.round(lp.rgb[2] * lb));
         leafCtx.save();
-        leafCtx.translate(x, y);
+        leafCtx.translate(lp.x, lp.y);
         leafCtx.rotate(rot);
         leafCtx.scale(1.0, flip);
         leafCtx.beginPath();
-        leafCtx.moveTo(-s.sz, 0);
-        leafCtx.quadraticCurveTo(0, -s.sz * 0.60, s.sz, 0);
-        leafCtx.quadraticCurveTo(0, s.sz * 0.60, -s.sz, 0);
+        leafCtx.moveTo(-lp.sz, 0);
+        leafCtx.quadraticCurveTo(0, -lp.sz * 0.58, lp.sz, 0);
+        leafCtx.quadraticCurveTo(0, lp.sz * 0.58, -lp.sz, 0);
         leafCtx.closePath();
         leafCtx.fillStyle = `rgba(${cr},${cg},${cb},0.84)`;
         leafCtx.fill();
-        leafCtx.lineWidth = 1.05;
+        leafCtx.lineWidth = 1.0;
         leafCtx.strokeStyle = `rgba(${ir},${ig},${ib},0.76)`;
         leafCtx.stroke();
         leafCtx.beginPath();
-        leafCtx.moveTo(-s.sz * 0.72, 0);
-        leafCtx.lineTo(s.sz * 0.65, 0);
+        leafCtx.moveTo(-lp.sz * 0.72, 0);
+        leafCtx.lineTo(lp.sz * 0.65, 0);
         leafCtx.lineWidth = 0.75;
-        leafCtx.strokeStyle = `rgba(${ir},${ig},${ib},0.48)`;
+        leafCtx.strokeStyle = `rgba(${ir},${ig},${ib},0.46)`;
         leafCtx.stroke();
         leafCtx.restore();
       }
