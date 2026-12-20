@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合架构 v41 · 翡翠溪谷 4×4 十六区方正大世界（EM-V2-01/02/03/04 · 日间贴地融合 + 32 组事件）</title>
+<title>A+C 混合架构 v42 · 翡翠溪谷 4×4 十六区（EM-V2-04全8组 + NW行商车 · 原位羽化环境块升级）</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -248,9 +248,10 @@ void main() {
   vec3 compAlb = (uPrecomp == 1) ? vidRaw : mix(staAlb, vidRaw, motM);
   vec3 alb = ((uMode == 1) ? staAlb : ((uMode == 3) ? vidRaw : compAlb)) * uZoneTint;
   if (evAlb.a > 0.005 && uMode != 3) {
+    float evBodyG = sampleEvG(vUv);
     vec2 euvT = (vUv - uEvRect.xy) / uEvRect.zw;
     float footBounce = smoothstep(0.78, 0.96, euvT.y);
-    float dayTie = (1.0 - uNightAmt) * (0.06 + 0.12 * footBounce);
+    float dayTie = (1.0 - uNightAmt) * (0.06 + 0.12 * footBounce) * evBodyG;
     vec3 evTied = mix(evAlb.rgb, mix(evAlb.rgb, alb, 0.52), dayTie);
     alb = mix(alb, evTied * uZoneTint, evAlb.a);
   }
@@ -394,10 +395,11 @@ void main() {
         float dayStr = 0.34 * (1.0 - uNightAmt * 0.65);
         evGroundAO = 1.0 - clamp(uOcc * 1.42, 0.0, 1.0) * lowerBias * (1.0 - evAlb.a) * dayStr;
       }
-      if (evAlb.a > 0.01) {
+      float evBodyG2 = sampleEvG(vUv);
+      if (evBodyG2 > 0.01) {
         vec2 evCenter = clamp(euv, 0.0, 1.0) * 2.0 - 1.0;
         float evDot = clamp(dot(evCenter, uLightDir.xy), -1.0, 1.0);
-        evDirShade = 1.0 + evDot * uDirWeight * 0.16 * evAlb.a;
+        evDirShade = 1.0 + evDot * uDirWeight * 0.16 * evBodyG2;
       }
     }
   }
@@ -639,7 +641,7 @@ const ZCFG = {
 const EV_CFG = {
   nw: [
     null,
-    { id: "nw_e1", title: "🛒 行商歇脚车", rect: [0.21111,0.68056,0.22593,0.13750], light: [0.3832,0.7495,67.2], col: [1.26,0.78,0.30,0.0], alb: "./route_ac/events/sr_v2_ev_nw_e1_alb.png?v=29", ctrl: "./route_ac/events/sr_v2_ev_nw_e1_ctrl.png?v=29" },
+    { id: "nw_e1", title: "🛒 行商歇脚车", rect: [0.16667,0.61806,0.33704,0.23472], light: [0.3926,0.7373,68.0], col: [1.26,0.78,0.30,0.0], alb: "./route_ac/events/sr_v2_ev_nw_e1_alb.png?v=42", ctrl: "./route_ac/events/sr_v2_ev_nw_e1_ctrl.png?v=42" },
     { id: "nw_e2", title: "🫖 旅人茶歇摊", rect: [0.23519,0.68889,0.22222,0.09444], light: [0.2762,0.7319,48.2], col: [1.24,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_nw_e2_alb.png?v=29", ctrl: "./route_ac/events/sr_v2_ev_nw_e2_ctrl.png?v=29" },
   ],
   ne: [
@@ -699,23 +701,23 @@ const EV_CFG = {
   ],
   se2_nw: [
     null,
-    { id: "se2_nw_e1", title: "🍯 蜂蜜灌装摊", rect: [0.31111,0.66944,0.21111,0.18889], light: [0.4731,0.7109,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_se2_nw_e1_alb.png?v=40", ctrl: "./route_ac/events/sr_v2_ev_se2_nw_e1_ctrl.png?v=40" },
-    { id: "se2_nw_e2", title: "🪵 养蜂烟熏架", rect: [0.31852,0.67222,0.19815,0.18333], light: [0.4540,0.7109,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_se2_nw_e2_alb.png?v=40", ctrl: "./route_ac/events/sr_v2_ev_se2_nw_e2_ctrl.png?v=40" },
+    { id: "se2_nw_e1", title: "🍯 蜂蜜灌装摊", rect: [0.20370,0.58611,0.37407,0.28056], light: [0.4840,0.6733,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_se2_nw_e1_alb.png?v=42", ctrl: "./route_ac/events/sr_v2_ev_se2_nw_e1_ctrl.png?v=42" },
+    { id: "se2_nw_e2", title: "🪵 养蜂烟熏架", rect: [0.24630,0.61389,0.31852,0.26111], light: [0.4525,0.6918,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_se2_nw_e2_alb.png?v=42", ctrl: "./route_ac/events/sr_v2_ev_se2_nw_e2_ctrl.png?v=42" },
   ],
   se2_ne: [
     null,
-    { id: "se2_ne_e1", title: "🔥 巡夜铁炭盆", rect: [0.21111,0.70000,0.29815,0.18194], light: [0.2957,0.7615,96.0], col: [1.46,0.72,0.24,1.0], alb: "./route_ac/events/sr_v2_ev_se2_ne_e1_alb.png?v=40", ctrl: "./route_ac/events/sr_v2_ev_se2_ne_e1_ctrl.png?v=40" },
-    { id: "se2_ne_e2", title: "📜 遗迹拓碑桌", rect: [0.25556,0.70000,0.20926,0.18194], light: [0.3897,0.7377,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_se2_ne_e2_alb.png?v=40", ctrl: "./route_ac/events/sr_v2_ev_se2_ne_e2_ctrl.png?v=40" },
+    { id: "se2_ne_e1", title: "🔥 巡夜铁炭盆", rect: [0.13333,0.68333,0.43333,0.24444], light: [0.2556,0.7931,96.0], col: [1.46,0.72,0.24,1.0], alb: "./route_ac/events/sr_v2_ev_se2_ne_e1_alb.png?v=42", ctrl: "./route_ac/events/sr_v2_ev_se2_ne_e1_ctrl.png?v=42" },
+    { id: "se2_ne_e2", title: "📜 遗迹拓碑桌", rect: [0.17963,0.68472,0.37222,0.24306], light: [0.4182,0.7684,64.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_se2_ne_e2_alb.png?v=42", ctrl: "./route_ac/events/sr_v2_ev_se2_ne_e2_ctrl.png?v=42" },
   ],
   se2_sw: [
     null,
-    { id: "se2_sw_e1", title: "💐 鲜花花艺车", rect: [0.08889,0.05556,0.22222,0.14444], light: [0.1226,0.1011,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_se2_sw_e1_alb.png?v=40", ctrl: "./route_ac/events/sr_v2_ev_se2_sw_e1_ctrl.png?v=40" },
-    { id: "se2_sw_e2", title: "🚿 园艺木桶架", rect: [0.10370,0.04722,0.23148,0.17778], light: [0.2971,0.0973,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_se2_sw_e2_alb.png?v=40", ctrl: "./route_ac/events/sr_v2_ev_se2_sw_e2_ctrl.png?v=40" },
+    { id: "se2_sw_e1", title: "💐 鲜花花艺车", rect: [0.00000,0.02222,0.42222,0.25278], light: [0.3390,0.1490,66.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_se2_sw_e1_alb.png?v=42", ctrl: "./route_ac/events/sr_v2_ev_se2_sw_e1_ctrl.png?v=42" },
+    { id: "se2_sw_e2", title: "🚿 园艺木桶架", rect: [0.02593,0.01389,0.32963,0.24861], light: [0.2352,0.0889,66.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_se2_sw_e2_alb.png?v=42", ctrl: "./route_ac/events/sr_v2_ev_se2_sw_e2_ctrl.png?v=42" },
   ],
   se2_se: [
     null,
-    { id: "se2_se_e1", title: "🧭 旅者行囊营", rect: [0.22963,0.67083,0.20556,0.16389], light: [0.3995,0.7100,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_se2_se_e1_alb.png?v=40", ctrl: "./route_ac/events/sr_v2_ev_se2_se_e1_ctrl.png?v=40" },
-    { id: "se2_se_e2", title: "🔥 路畔暖茶炉", rect: [0.20370,0.66806,0.25926,0.16944], light: [0.3318,0.7693,96.0], col: [1.46,0.72,0.24,1.0], alb: "./route_ac/events/sr_v2_ev_se2_se_e2_alb.png?v=40", ctrl: "./route_ac/events/sr_v2_ev_se2_se_e2_ctrl.png?v=40" },
+    { id: "se2_se_e1", title: "🧭 旅者行囊营", rect: [0.11296,0.53194,0.42222,0.27222], light: [0.4137,0.6338,68.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_se2_se_e1_alb.png?v=42", ctrl: "./route_ac/events/sr_v2_ev_se2_se_e1_ctrl.png?v=42" },
+    { id: "se2_se_e2", title: "🔥 路畔暖茶炉", rect: [0.13333,0.55417,0.48889,0.31806], light: [0.3387,0.7609,82.0], col: [1.46,0.72,0.24,1.0], alb: "./route_ac/events/sr_v2_ev_se2_se_e2_alb.png?v=42", ctrl: "./route_ac/events/sr_v2_ev_se2_se_e2_ctrl.png?v=42" },
   ],
 };
 let curZ = "nw", hour = 15.0, playHr = false, mode = 0, evSlot = 1;
