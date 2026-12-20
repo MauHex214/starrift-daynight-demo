@@ -704,7 +704,7 @@ function loadImgTex(src, cb) {
   img.onload = () => { const t = mkTex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); cb(t); };
   img.src = src;
 }
-for (const z of ["sw", "se", "nw", "ne", "e2_nw", "e2_ne", "e2_sw", "e2_se", "s1_nw", "s1_ne", "s1_sw", "s1_se"]) {
+for (const z of Object.keys(ZCFG)) {
   bank[z] = {};
   loadImgTex(ZCFG[z].sta,  t => bank[z].sta  = t);
   loadImgTex(ZCFG[z].ctrl, t => bank[z].ctrl = t);
