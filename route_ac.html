@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合架构 v35 · 翡翠溪谷全四区（全四区零落叶原帧树摆 + 全段双瀑溪流 + Stage D 八大事件）</title>
+<title>A+C 混合架构 v36 · 翡翠溪谷 8 区东扩（EM-V2-01 + EM-V2-02 · 零落叶原帧树摆 + 16 组可移动动态事件）</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -36,9 +36,9 @@
   </div>
   <div class="panel">
     <div>
-      <span class="badge">翡翠溪谷 EM-V2-01 全四区 · v35 全段水流 + 零飘叶纯净微风</span>
-      <h2 style="margin-top:6px;" id="zTitle">NW · 深栗瓦顶磨坊双瀑（全 3:4 · Gate 7 PASS · 365 KB）</h2>
-      <div class="sub">四区统一 <b>全 3:4（540×720）</b> 并接入 <b>8 个可移动临时事件位（4 区 × 2 事件，全部 16 张微补丁合计仅 469 KB）</b>；事件在昼夜着色器前融合，白天投射 24h 实时移动影，夜晚自动点亮随身提灯与篝火暖光。</div>
+      <span class="badge">翡翠溪谷 8 区全图 · v36（EM-V2-01 + 东扩 EM-V2-02 · 零飘叶纯净微风）</span>
+      <h2 style="margin-top:6px;" id="zTitle">东NW · 林畔守林人小屋（EM-V2-02 全 3:4 · 290 KB）</h2>
+      <div class="sub">东西两块共 <b>8 个全 3:4（540×720）分区</b> 并接入 <b>16 个可移动临时事件位（8 区 × 2 事件）</b>；东扩四区 iOS HEVC 合计仅 <b>862 KB</b>，支持 24h 实时昼夜光影、守林小屋双暖窗、星纹石拱门微光与随身提灯/炭盆暖光。</div>
       <div class="status" id="vidStatus" style="margin-top:4px;">视频加载中...</div>
     </div>
 
@@ -49,6 +49,14 @@
     <div class="row">
       <button class="zbtn" data-z="sw" onclick="setZ('sw')">🌉 SW 轮廓硬锁全 3:4</button>
       <button class="zbtn" data-z="se" onclick="setZ('se')">🪣 SE 真实井高全 3:4</button>
+    </div>
+    <div class="row">
+      <button class="zbtn active" data-z="e2_nw" onclick="setZ('e2_nw')">🏡 东NW 守林小屋（新）</button>
+      <button class="zbtn" data-z="e2_ne" onclick="setZ('e2_ne')">🏛️ 东NE 星纹拱门（新）</button>
+    </div>
+    <div class="row">
+      <button class="zbtn" data-z="e2_sw" onclick="setZ('e2_sw')">🪵 东SW 牧道木栅（新）</button>
+      <button class="zbtn" data-z="e2_se" onclick="setZ('e2_se')">🌾 东SE 麦垛石墙（新）</button>
     </div>
 
     <div class="stat-grid">
@@ -395,6 +403,19 @@ void main() {
   if (uZoneId == 1 && uNightAmt > 0.22) {
     col += vec3(0.75, 0.88, 1.0) * radialGlow(vUv, vec2(0.6889, 0.3303), 18.0, 2.2) * clamp((uNightAmt-0.22)/0.78, 0.0, 1.0) * (0.65 + 0.35*sin(uTime*2.1)) * 0.65;
   }
+  // E2-NW Ranger Cottage warm glowing windows at dusk/night
+  if (uZoneId == 4 && uWinStr > 0.01) {
+    float winEmit = smoothstep(0.18, 0.78, winM) * uWinStr;
+    float mullion = smoothstep(0.10, 0.34, dot(alb, vec3(0.3, 0.59, 0.11)));
+    col += vec3(1.18, 0.78, 0.32) * winEmit * (0.30 + 0.70 * mullion);
+    float sp1 = radialGlow(vUv, vec2(0.3672, 0.6582), 42.0, 2.2);
+    float sp2 = radialGlow(vUv, vec2(0.6985, 0.6193), 44.0, 2.2);
+    col += alb * vec3(1.20, 0.74, 0.28) * (sp1 + sp2) * uWinStr * 0.50;
+  }
+  // E2-NE Stone Archway carved star keystone shimmer at night
+  if (uZoneId == 5 && uNightAmt > 0.22) {
+    col += vec3(0.75, 0.88, 1.0) * radialGlow(vUv, vec2(0.5571, 0.4106), 20.0, 2.2) * clamp((uNightAmt-0.22)/0.78, 0.0, 1.0) * (0.65 + 0.35*sin(uTime*2.1)) * 0.68;
+  }
   // Stage D Event warm lantern / goblin campfire pool at dusk & night
   if (uEvLightPos.w > 0.5 && uWinStr > 0.01) {
     float evFlk = mix(0.96 + 0.04 * sin(uTime * 5.2), 0.88 + 0.12 * sin(uTime * 11.2) * cos(uTime * 7.1), uEvLightCol.a);
@@ -481,6 +502,22 @@ const ZCFG = {
         gust: [0.18,0.30,0.62,0.89,1.00,0.89,0.70,0.47,0.58,0.43,0.63,0.87,0.96,0.67,0.45,0.48],
         title: "SE · 古井岔路（全 3:4 · 统一轻风 · 无模糊原帧）", ratio: "33% A / 67% Omni", size: "300 KB（iOS 8s 单路 HEVC）",
         vid: "./route_ac/se_2layer_web.mp4?v=31", sta: "./route_ac/se_static_34.jpg?v=23", ctrl: "./route_ac/se_ctrl_dome_34.png?v=23", mask: "./route_ac/se_motion_mask.png?v=31", tip: "./route_ac/se_tip_34.png?v=23", gain: [1.0, 1.0, 1.0] },
+  e2_nw: { id: 4, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, windDir: -1.0, tint: [1.0, 1.0, 1.0], sat: 1.00,
+        gust: [0.35,0.47,0.88,0.79,0.82,1.00,0.81,0.87,0.85,0.67,0.74,0.69,0.77,0.94,0.59,0.57],
+        title: "东NW · 林畔守林人小屋（EM-V2-02 · 双暖窗 + 无落叶原帧树摆）", ratio: "69% A / 31% Omni", size: "290 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/e2_nw_web.mp4?v=36", sta: "./route_ac/e2_nw_static_34.jpg?v=36", ctrl: "./route_ac/e2_nw_ctrl_dome_34.png?v=36", mask: "./route_ac/e2_nw_motion_mask_34.png?v=36", tip: "./route_ac/e2_nw_tip_34.png?v=36", gain: [1.0, 1.0, 1.0] },
+  e2_ne: { id: 5, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, windDir: -1.0, tint: [1.0, 1.0, 1.0], sat: 1.00,
+        gust: [0.35,0.67,1.00,0.94,0.69,0.68,0.94,0.71,0.81,0.72,0.81,0.91,0.73,0.68,0.61,0.57],
+        title: "东NE · 苔藓星纹古石拱门（EM-V2-02 · 空心拱门透光 + 星纹微光）", ratio: "70% A / 30% Omni", size: "297 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/e2_ne_web.mp4?v=36", sta: "./route_ac/e2_ne_static_34.jpg?v=36", ctrl: "./route_ac/e2_ne_ctrl_dome_34.png?v=36", mask: "./route_ac/e2_ne_motion_mask_34.png?v=36", tip: "./route_ac/e2_ne_tip_34.png?v=36", gain: [1.0, 1.0, 1.0] },
+  e2_sw: { id: 6, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, windDir:  1.0, tint: [1.0, 1.0, 1.0], sat: 1.00,
+        gust: [0.35,0.52,0.62,0.89,0.90,0.68,1.00,0.65,0.74,0.87,0.75,0.54,0.73,0.46,0.66,0.45],
+        title: "东SW · 牧道木栅与岔路碑（EM-V2-02 · 牧场轻风 + 铁匠炭盆）", ratio: "94% A / 6% Omni", size: "129 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/e2_sw_web.mp4?v=36", sta: "./route_ac/e2_sw_static_34.jpg?v=36", ctrl: "./route_ac/e2_sw_ctrl_dome_34.png?v=36", mask: "./route_ac/e2_sw_motion_mask_34.png?v=36", tip: "./route_ac/e2_sw_tip_34.png?v=36", gain: [1.0, 1.0, 1.0] },
+  e2_se: { id: 7, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, windDir: -1.0, tint: [1.0, 1.0, 1.0], sat: 1.00,
+        gust: [0.35,0.45,0.87,0.99,1.00,0.71,0.79,0.67,0.66,0.78,0.97,0.51,0.63,0.58,0.43,0.42],
+        title: "东SE · 阳光麦垛与矮石墙（EM-V2-02 · 浆果灌丛 + 东扩土路口）", ratio: "95% A / 5% Omni", size: "146 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/e2_se_web.mp4?v=36", sta: "./route_ac/e2_se_static_34.jpg?v=36", ctrl: "./route_ac/e2_se_ctrl_dome_34.png?v=36", mask: "./route_ac/e2_se_motion_mask_34.png?v=36", tip: "./route_ac/e2_se_tip_34.png?v=36", gain: [1.0, 1.0, 1.0] },
 };
 const EV_CFG = {
   nw: [
@@ -503,6 +540,26 @@ const EV_CFG = {
     { id: "se_e1", title: "🌿 采药手推车", rect: [0.54815,0.43194,0.23889,0.11944], light: [0.6841,0.5309,52.6], col: [1.25,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_se_e1_alb.png?v=29", ctrl: "./route_ac/events/sr_v2_ev_se_e1_ctrl.png?v=29" },
     { id: "se_e2", title: "🕊️ 信鸽驿站架", rect: [0.60741,0.41111,0.13333,0.13750], light: [0.6336,0.4761,52.7], col: [1.26,0.80,0.34,0.0], alb: "./route_ac/events/sr_v2_ev_se_e2_alb.png?v=29", ctrl: "./route_ac/events/sr_v2_ev_se_e2_ctrl.png?v=29" },
   ],
+  e2_nw: [
+    null,
+    { id: "e2_nw_e1", title: "🪓 守林柴垛", rect: [0.06481,0.69722,0.21852,0.15417], light: [0.2286,0.7595,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_e2_nw_e1_alb.png?v=36", ctrl: "./route_ac/events/sr_v2_ev_e2_nw_e1_ctrl.png?v=36" },
+    { id: "e2_nw_e2", title: "🐴 护林马鞍架", rect: [0.06852,0.70556,0.23333,0.14306], light: [0.2332,0.7652,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_e2_nw_e2_alb.png?v=36", ctrl: "./route_ac/events/sr_v2_ev_e2_nw_e2_ctrl.png?v=36" },
+  ],
+  e2_ne: [
+    null,
+    { id: "e2_ne_e1", title: "🧭 星象铜仪", rect: [0.58704,0.73611,0.19630,0.16250], light: [0.7204,0.8072,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_e2_ne_e1_alb.png?v=36", ctrl: "./route_ac/events/sr_v2_ev_e2_ne_e1_ctrl.png?v=36" },
+    { id: "e2_ne_e2", title: "⛺ 考古篷桌", rect: [0.55556,0.71806,0.25185,0.19167], light: [0.7689,0.8020,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_e2_ne_e2_alb.png?v=36", ctrl: "./route_ac/events/sr_v2_ev_e2_ne_e2_ctrl.png?v=36" },
+  ],
+  e2_sw: [
+    null,
+    { id: "e2_sw_e1", title: "🌾 牧羊干草车", rect: [0.14074,0.31389,0.26111,0.15556], light: [0.3522,0.3800,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_e2_sw_e1_alb.png?v=36", ctrl: "./route_ac/events/sr_v2_ev_e2_sw_e1_ctrl.png?v=36" },
+    { id: "e2_sw_e2", title: "🔥 行脚铁匠砧", rect: [0.15741,0.32083,0.24815,0.15278], light: [0.2167,0.4185,96.0], col: [1.46,0.72,0.24,1.0], alb: "./route_ac/events/sr_v2_ev_e2_sw_e2_alb.png?v=36", ctrl: "./route_ac/events/sr_v2_ev_e2_sw_e2_ctrl.png?v=36" },
+  ],
+  e2_se: [
+    null,
+    { id: "e2_se_e1", title: "🧺 丰收粮袋车", rect: [0.57222,0.67222,0.25556,0.15556], light: [0.7761,0.7405,64.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_e2_se_e1_alb.png?v=36", ctrl: "./route_ac/events/sr_v2_ev_e2_se_e1_ctrl.png?v=36" },
+    { id: "e2_se_e2", title: "🫐 浆果采摘桌", rect: [0.59259,0.68611,0.21667,0.13472], light: [0.7524,0.7273,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_e2_se_e2_alb.png?v=36", ctrl: "./route_ac/events/sr_v2_ev_e2_se_e2_ctrl.png?v=36" },
+  ],
 };
 let curZ = "nw", hour = 15.0, playHr = false, mode = 0, evSlot = 1;
 const bank = {};
@@ -524,7 +581,7 @@ function loadImgTex(src, cb) {
   img.onload = () => { const t = mkTex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); cb(t); };
   img.src = src;
 }
-for (const z of ["sw", "se", "nw", "ne"]) {
+for (const z of ["sw", "se", "nw", "ne", "e2_nw", "e2_ne", "e2_sw", "e2_se"]) {
   bank[z] = {};
   loadImgTex(ZCFG[z].sta,  t => bank[z].sta  = t);
   loadImgTex(ZCFG[z].ctrl, t => bank[z].ctrl = t);
@@ -640,7 +697,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 updateHrUI();
-setZ("ne");
+setZ("e2_nw");
 requestAnimationFrame(loop);
 </script>
 </body>
