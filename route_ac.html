@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合架构 v38 · 翡翠溪谷 12 区 L 形大世界（EM-V2-01/02/03 · 双水区三层合流 + 芦苇风摆 + 24 组动态事件）</title>
+<title>A+C 混合架构 v39 · 翡翠溪谷 4×4 十六区方正大世界（EM-V2-01/02/03/04 · 32 组可移动动态事件）</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -36,9 +36,9 @@
   </div>
   <div class="panel">
     <div>
-      <span class="badge">翡翠溪谷 12 区 L 形大世界 · v38（EM-V2-01 + 东块 02 + 南块 03 · 芦苇随风摇摆修复）</span>
-      <h2 style="margin-top:6px;" id="zTitle">南NW · 垂柳芦苇木栈渡口（EM-V2-03 三层合流 · 561 KB）</h2>
-      <div class="sub">西/东/南三大块共 <b>12 个全 3:4（540×720）分区</b> 并接入 <b>24 个可移动临时事件位（12 区 × 2 事件）</b>；新增南扩四区含双水区三层合流（渡口水湾 + 踏脚石溪流）、果园石仓双暖窗与旅人凉亭挂灯，四区 HEVC 合计仅 <b>1.44 MB</b>。</div>
+      <span class="badge">翡翠溪谷 4×4 十六区方正大世界 · v39（EM-V2-01/02/03/04 收官 · 32 组动态事件）</span>
+      <h2 style="margin-top:6px;" id="zTitle">东南NW · 果园东坡蜂箱林地（EM-V2-04 · 298 KB）</h2>
+      <div class="sub">四大块拼齐 <b>4×4 共 16 个全 3:4（540×720）分区</b> 并接入 <b>32 个可移动临时事件位（16 区 × 2 事件）</b>；收官块 EM-V2-04 含蜂箱果园、破损古圆石塔、原木花棚檐灯与望谷石灯露台，四区 HEVC 合计仅 <b>0.96 MB</b>（全 16 区合计 <b>5.06 MB</b>）。</div>
       <div class="status" id="vidStatus" style="margin-top:4px;">视频加载中...</div>
     </div>
 
@@ -63,8 +63,16 @@
       <button class="zbtn" data-z="s1_ne" onclick="setZ('s1_ne')">🍎 南NE 溪南果仓（新）</button>
     </div>
     <div class="row">
-      <button class="zbtn" data-z="s1_sw" onclick="setZ('s1_sw')">🪨 南SW 踏脚石滩（新）</button>
-      <button class="zbtn" data-z="s1_se" onclick="setZ('s1_se')">🏮 南SE 旅人凉亭（新）</button>
+      <button class="zbtn" data-z="s1_sw" onclick="setZ('s1_sw')">🪨 南SW 踏脚石滩</button>
+      <button class="zbtn" data-z="s1_se" onclick="setZ('s1_se')">🏮 南SE 旅人凉亭</button>
+    </div>
+    <div class="row">
+      <button class="zbtn active" data-z="se2_nw" onclick="setZ('se2_nw')">🐝 东南NW 蜂箱果园（新）</button>
+      <button class="zbtn" data-z="se2_ne" onclick="setZ('se2_ne')">🏰 东南NE 古圆石塔（新）</button>
+    </div>
+    <div class="row">
+      <button class="zbtn" data-z="se2_sw" onclick="setZ('se2_sw')">🌸 东南SW 原木花棚（新）</button>
+      <button class="zbtn" data-z="se2_se" onclick="setZ('se2_se')">🏮 东南SE 望谷露台（新）</button>
     </div>
 
     <div class="stat-grid">
@@ -443,6 +451,22 @@ void main() {
     float pool = radialGlow(vUv, vec2(0.7244, 0.2763), 78.0, 2.0);
     col += alb * vec3(1.26, 0.78, 0.30) * (pool * lanFlk * uWinStr * 0.92);
   }
+  // SE2-SW Flower Pergola warm hanging lantern at dusk/night
+  if (uZoneId == 14 && uWinStr > 0.01) {
+    float lanFlk = 0.95 + 0.05 * sin(uTime * 4.6);
+    float lanEmit = smoothstep(0.15, 0.75, winM) * uWinStr * lanFlk;
+    col += vec3(1.30, 0.84, 0.34) * lanEmit * 1.05;
+    float pool = radialGlow(vUv, vec2(0.6270, 0.5336), 78.0, 2.0);
+    col += alb * vec3(1.26, 0.78, 0.30) * (pool * lanFlk * uWinStr * 0.92);
+  }
+  // SE2-SE Overlook Terrace stone lantern pillar at dusk/night
+  if (uZoneId == 15 && uWinStr > 0.01) {
+    float lanFlk = 0.96 + 0.04 * sin(uTime * 4.2);
+    float lanEmit = smoothstep(0.15, 0.75, winM) * uWinStr * lanFlk;
+    col += vec3(1.32, 0.86, 0.36) * lanEmit * 1.08;
+    float pool = radialGlow(vUv, vec2(0.3464, 0.1298), 88.0, 2.0);
+    col += alb * vec3(1.26, 0.78, 0.30) * (pool * lanFlk * uWinStr * 0.95);
+  }
   // Stage D Event warm lantern / goblin campfire pool at dusk & night
   if (uEvLightPos.w > 0.5 && uWinStr > 0.01) {
     float evFlk = mix(0.96 + 0.04 * sin(uTime * 5.2), 0.88 + 0.12 * sin(uTime * 11.2) * cos(uTime * 7.1), uEvLightCol.a);
@@ -561,6 +585,22 @@ const ZCFG = {
         gust: [0.35,0.39,0.78,0.84,0.57,0.94,1.00,0.70,0.57,0.72,0.43,0.75,0.84,0.66,0.37,0.45],
         title: "南SE · 南境旅人凉亭与岔路碑（EM-V2-03 · 檐下暖灯 + 东南双出口）", ratio: "96% A / 4% Omni", size: "137 KB（iOS 8s 单路 HEVC）",
         vid: "./route_ac/s1_se_web.mp4?v=37", sta: "./route_ac/s1_se_static_34.jpg?v=37", ctrl: "./route_ac/s1_se_ctrl_dome_34.png?v=37", mask: "./route_ac/s1_se_motion_mask_34.png?v=37", tip: "./route_ac/s1_se_tip_34.png?v=37", gain: [1.0, 1.0, 1.0] },
+  se2_nw: { id: 12, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, windDir: -1.0, tint: [1.0, 1.0, 1.0], sat: 1.00,
+        gust: [0.35,0.45,0.73,1.00,0.95,0.98,0.66,0.81,0.58,0.62,0.50,0.53,0.38,0.48,0.36,0.35],
+        title: "东南NW · 果园东坡蜂箱林地（EM-V2-04 · 3 座木蜂箱 + 苹果树微风）", ratio: "84% A / 16% Omni", size: "298 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/se2_nw_web.mp4?v=39", sta: "./route_ac/se2_nw_static_34.jpg?v=39", ctrl: "./route_ac/se2_nw_ctrl_dome_34.png?v=39", mask: "./route_ac/se2_nw_motion_mask_34.png?v=39", tip: "./route_ac/se2_nw_tip_34.png?v=39", gain: [1.0, 1.0, 1.0] },
+  se2_ne: { id: 13, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, windDir: -1.0, tint: [1.0, 1.0, 1.0], sat: 1.00,
+        gust: [0.35,0.35,0.69,1.00,0.44,0.83,0.74,0.50,0.47,0.47,0.35,0.35,0.35,0.35,0.35,0.35],
+        title: "东南NE · 牧南破损古圆石哨塔（EM-V2-04 · 苔藓残塔 + 白桦树摆）", ratio: "87% A / 13% Omni", size: "304 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/se2_ne_web.mp4?v=39", sta: "./route_ac/se2_ne_static_34.jpg?v=39", ctrl: "./route_ac/se2_ne_ctrl_dome_34.png?v=39", mask: "./route_ac/se2_ne_motion_mask_34.png?v=39", tip: "./route_ac/se2_ne_tip_34.png?v=39", gain: [1.0, 1.0, 1.0] },
+  se2_sw: { id: 14, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, windDir: -1.0, tint: [1.0, 1.0, 1.0], sat: 1.00,
+        gust: [0.43,0.71,0.69,0.97,0.62,1.00,0.72,0.74,0.60,0.62,0.55,0.45,0.46,0.51,0.42,0.35],
+        title: "东南SW · 溪谷东道原木花棚（EM-V2-04 · 檐下暖灯 + 花圃灌丛）", ratio: "96% A / 4% Omni", size: "165 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/se2_sw_web.mp4?v=39", sta: "./route_ac/se2_sw_static_34.jpg?v=39", ctrl: "./route_ac/se2_sw_ctrl_dome_34.png?v=39", mask: "./route_ac/se2_sw_motion_mask_34.png?v=39", tip: "./route_ac/se2_sw_tip_34.png?v=39", gain: [1.0, 1.0, 1.0] },
+  se2_se: { id: 15, precomp: 1, w: 540, h: 720, sw: 480, sh: 640, windDir: -1.0, tint: [1.0, 1.0, 1.0], sat: 1.00,
+        gust: [0.35,0.35,0.96,1.00,0.96,0.84,0.81,0.65,0.57,0.70,0.60,0.35,0.43,0.35,0.35,0.35],
+        title: "东南SE · 望谷石灯露台与界碑（EM-V2-04 · 暖光石灯柱 + 橡树微风）", ratio: "93% A / 7% Omni", size: "212 KB（iOS 8s 单路 HEVC）",
+        vid: "./route_ac/se2_se_web.mp4?v=39", sta: "./route_ac/se2_se_static_34.jpg?v=39", ctrl: "./route_ac/se2_se_ctrl_dome_34.png?v=39", mask: "./route_ac/se2_se_motion_mask_34.png?v=39", tip: "./route_ac/se2_se_tip_34.png?v=39", gain: [1.0, 1.0, 1.0] },
 };
 const EV_CFG = {
   nw: [
@@ -622,6 +662,26 @@ const EV_CFG = {
     null,
     { id: "s1_se_e1", title: "🧳 南行商旅车", rect: [0.09259,0.60000,0.25370,0.15556], light: [0.2985,0.6692,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_s1_se_e1_alb.png?v=37", ctrl: "./route_ac/events/sr_v2_ev_s1_se_e1_ctrl.png?v=37" },
     { id: "s1_se_e2", title: "🍵 路畔茶水摊", rect: [0.13333,0.61389,0.17593,0.14028], light: [0.2566,0.6591,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_s1_se_e2_alb.png?v=37", ctrl: "./route_ac/events/sr_v2_ev_s1_se_e2_ctrl.png?v=37" },
+  ],
+  se2_nw: [
+    null,
+    { id: "se2_nw_e1", title: "🍯 蜂蜜灌装摊", rect: [0.33519,0.69861,0.16296,0.14444], light: [0.4590,0.7313,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_se2_nw_e1_alb.png?v=39", ctrl: "./route_ac/events/sr_v2_ev_se2_nw_e1_ctrl.png?v=39" },
+    { id: "se2_nw_e2", title: "🪵 养蜂烟熏架", rect: [0.34074,0.70000,0.15370,0.14167], light: [0.4431,0.7287,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_se2_nw_e2_alb.png?v=39", ctrl: "./route_ac/events/sr_v2_ev_se2_nw_e2_ctrl.png?v=39" },
+  ],
+  se2_ne: [
+    null,
+    { id: "se2_ne_e1", title: "🔥 巡夜铁炭盆", rect: [0.24074,0.72500,0.24074,0.14722], light: [0.3088,0.7805,96.0], col: [1.46,0.72,0.24,1.0], alb: "./route_ac/events/sr_v2_ev_se2_ne_e1_alb.png?v=39", ctrl: "./route_ac/events/sr_v2_ev_se2_ne_e1_ctrl.png?v=39" },
+    { id: "se2_ne_e2", title: "📜 遗迹拓碑桌", rect: [0.27778,0.72639,0.16667,0.14444], light: [0.3842,0.7568,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_se2_ne_e2_alb.png?v=39", ctrl: "./route_ac/events/sr_v2_ev_se2_ne_e2_ctrl.png?v=39" },
+  ],
+  se2_sw: [
+    null,
+    { id: "se2_sw_e1", title: "💐 鲜花花艺车", rect: [0.08889,0.05556,0.22222,0.14444], light: [0.1226,0.1011,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_se2_sw_e1_alb.png?v=39", ctrl: "./route_ac/events/sr_v2_ev_se2_sw_e1_ctrl.png?v=39" },
+    { id: "se2_sw_e2", title: "🚿 园艺木桶架", rect: [0.10556,0.05556,0.18889,0.14444], light: [0.2620,0.0962,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_se2_sw_e2_alb.png?v=39", ctrl: "./route_ac/events/sr_v2_ev_se2_sw_e2_ctrl.png?v=39" },
+  ],
+  se2_se: [
+    null,
+    { id: "se2_se_e1", title: "🧭 旅者行囊营", rect: [0.23148,0.68333,0.18519,0.14722], light: [0.3845,0.7188,62.0], col: [1.26,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_se2_se_e1_alb.png?v=39", ctrl: "./route_ac/events/sr_v2_ev_se2_se_e1_ctrl.png?v=39" },
+    { id: "se2_se_e2", title: "🔥 路畔暖茶炉", rect: [0.21852,0.68750,0.21296,0.13889], light: [0.3232,0.7699,96.0], col: [1.46,0.72,0.24,1.0], alb: "./route_ac/events/sr_v2_ev_se2_se_e2_alb.png?v=39", ctrl: "./route_ac/events/sr_v2_ev_se2_se_e2_ctrl.png?v=39" },
   ],
 };
 let curZ = "nw", hour = 15.0, playHr = false, mode = 0, evSlot = 1;
@@ -760,7 +820,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 updateHrUI();
-setZ("s1_nw");
+setZ("se2_nw");
 requestAnimationFrame(loop);
 </script>
 </body>
