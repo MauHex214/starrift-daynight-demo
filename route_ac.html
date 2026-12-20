@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合架构 v25 · 翡翠溪谷全四区（全 3:4 统一 · NE v3.0 流水线重制版）</title>
+<title>A+C 混合架构 v26 · 翡翠溪谷全四区（Stage D 八大可移动动态事件位 · 真昼夜投影与夜灯融合）</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -36,9 +36,9 @@
   </div>
   <div class="panel">
     <div>
-      <span class="badge">翡翠溪谷 EM-V2-01 全四区 · v25 全 3:4 统一（NE v3.0 重制）</span>
+      <span class="badge">翡翠溪谷 EM-V2-01 全四区 · v26 八大可移动动态事件位</span>
       <h2 style="margin-top:6px;" id="zTitle">NW · 深栗瓦顶磨坊双瀑（全 3:4 · Gate 7 PASS · 365 KB）</h2>
-      <div class="sub">四区底图与合流视频全部统一为 <b>全 3:4（540×720）</b> 并通过 <b>v3.0 全八道闸口</b>，着色器保持 <b>100% 零校色补丁（Tint=1.0 / Sat=1.0）</b>；全四区 iOS 8s HEVC 合计仅 <b>1.68 MB</b>！</div>
+      <div class="sub">四区统一 <b>全 3:4（540×720）</b> 并接入 <b>8 个可移动临时事件位（4 区 × 2 事件，全部 16 张微补丁合计仅 469 KB）</b>；事件在昼夜着色器前融合，白天投射 24h 实时移动影，夜晚自动点亮随身提灯与篝火暖光。</div>
       <div class="status" id="vidStatus" style="margin-top:4px;">视频加载中...</div>
     </div>
 
@@ -70,6 +70,12 @@
     </div>
 
     <div class="row">
+      <button class="evbtn" data-ev="0" onclick="setEv(0)">🌿 静谧空地</button>
+      <button class="evbtn active" data-ev="1" id="evBtn1" onclick="setEv(1)">🛒 事件 1</button>
+      <button class="evbtn" data-ev="2" id="evBtn2" onclick="setEv(2)">⛺ 事件 2</button>
+    </div>
+
+    <div class="row">
       <button class="mbtn active" data-m="0" onclick="setM(0)">✨ A+C 混合实机</button>
       <button class="mbtn" data-m="2" onclick="setM(2)">🎭 看动态遮罩</button>
       <button class="mbtn" data-m="1" onclick="setM(1)">🖼️ 纯 A 静图</button>
@@ -77,10 +83,9 @@
     </div>
 
     <div class="note">
-      <b>v24 物理分层风力精调说明（大树 / 灌木 / 野花按力臂与近地风速分级）</b>：<br>
-      • <b>高大乔木（Omni 视频）</b>：维持 <code>2–4 px</code>（约树高 <code>2%</code>，慢周期 <code>3.5–4.5 s</code>）自然轻摆。<br>
-      • <b>野花草尖（<code>uTipMask.r</code>）</b>：调至 <b><code>±1.75 px / 1.95 rad/s</code></b>（约草高 <code>25%</code> 的轻快弯折，一眼可读且严守 <code>2.3 px</code> 2D 防果冻上限）。<br>
-      • <b>低矮灌木（<code>uTipMask.b</code>）</b>：调至 <b><code>±1.65 px</code></b>，阵风平息底限由 <code>0.16</code> 提至 <b><code>0.38</code></b>，既随大树阵风起伏又避免回落时停死。
+      <b>v26 Stage D 可移动动态事件位说明（全 8 事件均通过独立双时段核查）</b>：<br>
+      • <b>严守三层持久度</b>：仅放置合乎生活逻辑的可移动临时事件（商车/茶摊/学者桌/诗人篷/哥布林营/卫兵桩/采药车/信鸽架），支持随时在空地与双事件间无缝切换。<br>
+      • <b>真 24h 光影融合</b>：事件贴片外圈草地接缝 <code>ringMAD ≤ 0.59</code>，在 40 步太阳阴影步进前按透明掩膜精准合入高度与夜灯，白天随日照拉影、星夜自带暖光。
     </div>
   </div>
 </div>
@@ -109,6 +114,11 @@ uniform sampler2D uStatic;
 uniform sampler2D uCtrl;
 uniform sampler2D uMask;
 uniform sampler2D uTipMask;
+uniform sampler2D uEvAlb;
+uniform sampler2D uEvCtrl;
+uniform vec4 uEvRect;
+uniform vec4 uEvLightPos;
+uniform vec4 uEvLightCol;
 uniform vec2 uTexSize;
 uniform vec3 uYuvGain;
 uniform vec3 uZoneTint;
@@ -130,7 +140,17 @@ uniform int uPrecomp;
 const float DATUM = 0.22;
 vec3 sampleCtrl(vec2 uv) {
   if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec3(DATUM, 0.0, 0.0);
-  return texture2D(uCtrl, uv).rgb;
+  vec3 base = texture2D(uCtrl, uv).rgb;
+  if (uEvLightPos.w > 0.5) {
+    vec2 luv = (uv - uEvRect.xy) / max(uEvRect.zw, vec2(0.001));
+    if (luv.x >= 0.0 && luv.x <= 1.0 && luv.y >= 0.0 && luv.y <= 1.0) {
+      vec3 evc = texture2D(uEvCtrl, luv).rgb;
+      float ea = evc.g;
+      base.r = mix(base.r, max(base.r, evc.r), ea);
+      base.g = base.g * (1.0 - ea);
+    }
+  }
+  return base;
 }
 float sampleH(vec2 uv) { return sampleCtrl(uv).r; }
 float ignNoise(vec2 xy) { return fract(52.9829189 * fract(dot(xy, vec2(0.06711056, 0.00583715)))); }
@@ -148,11 +168,23 @@ void main() {
   float h0 = ctrl0.r, fol0 = ctrl0.g, winM = ctrl0.b;
   float motM  = texture2D(uMask, vUv).r;
 
+  // Sample optional Stage D movable event patch at vUv (suppresses grass sway under event footprint)
+  vec4 evAlb = vec4(0.0);
+  float evEm = 0.0;
+  if (uEvLightPos.w > 0.5) {
+    vec2 luv = (vUv - uEvRect.xy) / max(uEvRect.zw, vec2(0.001));
+    if (luv.x >= 0.0 && luv.x <= 1.0 && luv.y >= 0.0 && luv.y <= 1.0) {
+      evAlb = texture2D(uEvAlb, luv);
+      evEm = texture2D(uEvCtrl, luv).b;
+    }
+  }
+
   // 60fps native wildflower & grass-tip (R) + root-pinned bush foliage (B) micro-sway
   // Calibrated to Beaufort 2-3 gentle breeze matching the Omni trees, driven by live video gust envelope uGust!
   vec3 tipData = texture2D(uTipMask, vUv).rgb;
-  float tipW = tipData.r * (1.0 - smoothstep(0.08, 0.25, fol0)) * smoothstep(DATUM - 0.01, DATUM + 0.005, h0) * (1.0 - smoothstep(DATUM + 0.06, DATUM + 0.14, h0));
-  float bushW = tipData.b;
+  float evSupp = 1.0 - smoothstep(0.05, 0.35, evAlb.a);
+  float tipW = tipData.r * evSupp * (1.0 - smoothstep(0.08, 0.25, fol0)) * smoothstep(DATUM - 0.01, DATUM + 0.005, h0) * (1.0 - smoothstep(DATUM + 0.06, DATUM + 0.14, h0));
+  float bushW = tipData.b * evSupp;
   vec2 flowerUv = vUv;
   if ((tipW > 0.02 || bushW > 0.02) && uMode != 2) {
     float spatialWave = 0.78 + 0.22 * sin(uTime * 0.95 - (vUv.x * 3.2 + vUv.y * 2.0));
@@ -179,6 +211,9 @@ void main() {
 
   vec3 compAlb = (uPrecomp == 1) ? vidRaw : mix(staAlb, vidRaw, motM);
   vec3 alb = ((uMode == 1) ? staAlb : ((uMode == 3) ? vidRaw : compAlb)) * uZoneTint;
+  if (evAlb.a > 0.005 && uMode != 3) {
+    alb = mix(alb, evAlb.rgb * uZoneTint, evAlb.a);
+  }
   float albLuma = dot(alb, vec3(0.299, 0.587, 0.114));
   alb = clamp(mix(vec3(albLuma), alb, uSatBoost), 0.0, 1.0);
 
@@ -322,6 +357,13 @@ void main() {
   if (uZoneId == 1 && uNightAmt > 0.22) {
     col += vec3(0.75, 0.88, 1.0) * radialGlow(vUv, vec2(0.6889, 0.3303), 18.0, 2.2) * clamp((uNightAmt-0.22)/0.78, 0.0, 1.0) * (0.65 + 0.35*sin(uTime*2.1)) * 0.65;
   }
+  // Stage D Event warm lantern / goblin campfire pool at dusk & night
+  if (uEvLightPos.w > 0.5 && uWinStr > 0.01) {
+    float evFlk = mix(0.96 + 0.04 * sin(uTime * 5.2), 0.88 + 0.12 * sin(uTime * 11.2) * cos(uTime * 7.1), uEvLightCol.a);
+    float evGlow = radialGlow(vUv, uEvLightPos.xy, uEvLightPos.z, 2.1);
+    col += alb * uEvLightCol.rgb * (evGlow * evFlk * uWinStr * 1.15);
+    col += uEvLightCol.rgb * (evEm * evFlk * uWinStr * 0.95);
+  }
   // Soft-shoulder Filmic/Reinhard highlight compression (1:1 matched to valley.html)
   col = col / (vec3(1.0) + max(col - vec3(0.75), vec3(0.0)) * 0.75);
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
@@ -337,7 +379,7 @@ const q = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q);
 gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
 const aPos = gl.getAttribLocation(prog, "aPos"); gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 const uL = n => gl.getUniformLocation(prog, n);
-gl.uniform1i(uL("uVideo"), 0); gl.uniform1i(uL("uStatic"), 1); gl.uniform1i(uL("uCtrl"), 2); gl.uniform1i(uL("uMask"), 3); gl.uniform1i(uL("uTipMask"), 4);
+gl.uniform1i(uL("uVideo"), 0); gl.uniform1i(uL("uStatic"), 1); gl.uniform1i(uL("uCtrl"), 2); gl.uniform1i(uL("uMask"), 3); gl.uniform1i(uL("uTipMask"), 4); gl.uniform1i(uL("uEvAlb"), 5); gl.uniform1i(uL("uEvCtrl"), 6);
 
 // 1:1 synced with valley.html calibrated 19-keyframe lighting table
 // [hour, uSkyAmb(RGB), uSunDirect(RGB), uDirWeight, uShStr, fireStr, winStr, nightAmt]
@@ -402,8 +444,31 @@ const ZCFG = {
         title: "SE · 古井岔路（全 3:4 · 统一轻风 · 419 KB）", ratio: "33% A / 67% Omni", size: "419 KB（iOS 8s 单路 HEVC）",
         vid: "./route_ac/se_2layer_web.mp4?v=23", sta: "./route_ac/se_static_34.jpg?v=23", ctrl: "./route_ac/se_ctrl_dome_34.png?v=23", mask: "./route_ac/se_motion_mask.png?v=23", tip: "./route_ac/se_tip_34.png?v=23", gain: [1.0, 1.0, 1.0] },
 };
-let curZ = "nw", hour = 15.0, playHr = false, mode = 0;
+const EV_CFG = {
+  nw: [
+    null,
+    { id: "nw_e1", title: "🛒 行商歇脚车", rect: [0.22407,0.67917,0.22593,0.14167], light: [0.3926,0.7569,44.0], col: [1.28,0.78,0.30,0.0], alb: "./route_ac/events/sr_v2_ev_nw_e1_alb.png?v=26", ctrl: "./route_ac/events/sr_v2_ev_nw_e1_ctrl.png?v=26" },
+    { id: "nw_e2", title: "🫖 旅人茶歇摊", rect: [0.20370,0.66667,0.29815,0.12917], light: [0.2685,0.7264,38.0], col: [1.25,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_nw_e2_alb.png?v=26", ctrl: "./route_ac/events/sr_v2_ev_nw_e2_ctrl.png?v=26" },
+  ],
+  ne: [
+    null,
+    { id: "ne_e1", title: "🔭 学者测绘桌", rect: [0.08519,0.68750,0.30741,0.19861], light: [0.2519,0.7292,42.0], col: [1.26,0.80,0.34,0.0], alb: "./route_ac/events/sr_v2_ev_ne_e1_alb.png?v=26", ctrl: "./route_ac/events/sr_v2_ev_ne_e1_ctrl.png?v=26" },
+    { id: "ne_e2", title: "⛺ 吟游诗人篷", rect: [0.06296,0.69444,0.36852,0.19861], light: [0.2981,0.7625,46.0], col: [1.28,0.78,0.30,0.0], alb: "./route_ac/events/sr_v2_ev_ne_e2_alb.png?v=26", ctrl: "./route_ac/events/sr_v2_ev_ne_e2_ctrl.png?v=26" },
+  ],
+  sw: [
+    null,
+    { id: "sw_e1", title: "🔥 哥布林营地", rect: [0.48889,0.70694,0.33889,0.18333], light: [0.7537,0.8514,56.0], col: [1.42,0.68,0.22,1.0], alb: "./route_ac/events/sr_v2_ev_sw_e1_alb.png?v=26", ctrl: "./route_ac/events/sr_v2_ev_sw_e1_ctrl.png?v=26" },
+    { id: "sw_e2", title: "🚩 卫兵补给桩", rect: [0.50370,0.71111,0.30926,0.20556], light: [0.6389,0.7792,44.0], col: [1.26,0.80,0.34,0.0], alb: "./route_ac/events/sr_v2_ev_sw_e2_alb.png?v=26", ctrl: "./route_ac/events/sr_v2_ev_sw_e2_ctrl.png?v=26" },
+  ],
+  se: [
+    null,
+    { id: "se_e1", title: "🌿 采药手推车", rect: [0.52593,0.41667,0.27963,0.14583], light: [0.6852,0.5306,38.0], col: [1.25,0.78,0.32,0.0], alb: "./route_ac/events/sr_v2_ev_se_e1_alb.png?v=26", ctrl: "./route_ac/events/sr_v2_ev_se_e1_ctrl.png?v=26" },
+    { id: "se_e2", title: "🕊️ 信鸽驿站架", rect: [0.56852,0.36944,0.22037,0.19861], light: [0.6185,0.4639,44.0], col: [1.26,0.80,0.34,0.0], alb: "./route_ac/events/sr_v2_ev_se_e2_alb.png?v=26", ctrl: "./route_ac/events/sr_v2_ev_se_e2_ctrl.png?v=26" },
+  ],
+};
+let curZ = "nw", hour = 15.0, playHr = false, mode = 0, evSlot = 1;
 const bank = {};
+const evBank = {};
 
 function mkTex() {
   const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -427,6 +492,17 @@ for (const z of ["sw", "se", "nw", "ne"]) {
   loadImgTex(ZCFG[z].ctrl, t => bank[z].ctrl = t);
   loadImgTex(ZCFG[z].mask, t => bank[z].mask = t);
   loadImgTex(ZCFG[z].tip,  t => bank[z].tip  = t);
+  for (const s of [1, 2]) {
+    const ec = EV_CFG[z][s];
+    evBank[ec.id] = {};
+    loadImgTex(ec.alb,  t => evBank[ec.id].alb  = t);
+    loadImgTex(ec.ctrl, t => evBank[ec.id].ctrl = t);
+  }
+}
+
+function setEv(slot) {
+  evSlot = slot;
+  document.querySelectorAll(".evbtn").forEach(b => b.classList.toggle("active", parseInt(b.dataset.ev) === slot));
 }
 
 function setZ(z) {
@@ -435,6 +511,8 @@ function setZ(z) {
   canvas.width = c.w; canvas.height = c.h;
   stageBox.style.width = c.sw + "px"; stageBox.style.height = c.sh + "px";
   document.querySelectorAll(".zbtn").forEach(b => b.classList.toggle("active", b.dataset.z === z));
+  document.getElementById("evBtn1").textContent = EV_CFG[z][1].title;
+  document.getElementById("evBtn2").textContent = EV_CFG[z][2].title;
   document.getElementById("zTitle").textContent = c.title;
   document.getElementById("sRatio").textContent = c.ratio;
   document.getElementById("sSize").textContent = c.size;
@@ -489,6 +567,14 @@ function loop(now) {
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, b.ctrl);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, b.mask);
     gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, b.tip);
+    const ec = EV_CFG[curZ][evSlot];
+    const eb = ec ? evBank[ec.id] : null;
+    const evOn = (ec && eb && eb.alb && eb.ctrl) ? 1.0 : 0.0;
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, evOn > 0.5 ? eb.alb : b.sta);
+    gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, evOn > 0.5 ? eb.ctrl : b.ctrl);
+    gl.uniform4fv(uL("uEvRect"), evOn > 0.5 ? ec.rect : [0,0,1,1]);
+    gl.uniform4fv(uL("uEvLightPos"), evOn > 0.5 ? [ec.light[0], ec.light[1], ec.light[2], 1.0] : [0,0,1,0]);
+    gl.uniform4fv(uL("uEvLightCol"), evOn > 0.5 ? ec.col : [0,0,0,0]);
 
     const p = evalLight(hour);
     const vt = (vidReady && vid.readyState >= 2) ? (vid.currentTime || 0) : ((now / 1000) % 8.0);
