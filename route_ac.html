@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>A+C 混合架构 v44 · 翡翠溪谷 4×4 十六区（全32组原位羽化事件 + 3D太阳投影 + 全区无异物风场）</title>
+<title>A+C 混合架构 v45 · 翡翠溪谷 4×4 十六区（全32组原位羽化事件 · 暂缓事件长投影过渡版）</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; justify-content: center; padding: 16px; }
@@ -178,7 +178,8 @@ vec3 sampleCtrl(vec2 uv) {
     if (luv.x >= 0.0 && luv.x <= 1.0 && luv.y >= 0.0 && luv.y <= 1.0) {
       vec3 evc = texture2D(uEvCtrl, luv).rgb;
       float ea = evc.g;
-      base.r = mix(base.r, max(base.r, evc.r), ea);
+      // v45: 暂缓事件高度场长投影（保留原位接触底影与迎背光体积感，待全局阴影专项统一优化）
+      // base.r = mix(base.r, max(base.r, evc.r), ea);
       base.g = base.g * (1.0 - ea);
     }
   }
